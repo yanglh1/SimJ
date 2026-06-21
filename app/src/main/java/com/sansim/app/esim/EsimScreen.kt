@@ -35,6 +35,10 @@ import androidx.compose.ui.window.Dialog
 import com.sansim.app.i18n.tr
 import com.sansim.app.util.LocalAppLanguage
 import com.sansim.app.util.L
+import android.net.Uri
+import com.google.mlkit.vision.barcode.BarcodeScanning
+import com.google.mlkit.vision.common.InputImage
+import androidx.activity.compose.rememberLauncherForActivityResult
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -587,6 +591,21 @@ private fun DownloadProfileDialog(
         showScanner = false
     }
 
+    val context = LocalContext.current
+    val galleryLauncher = rememberLauncherForActivityResult(
+        contract = androidx.activity.result.contract.ActivityResultContracts.GetContent()
+    ) { uri: Uri? ->
+        uri ?: return@rememberLauncherForActivityResult
+        try {
+            val image = InputImage.fromFilePath(context, uri)
+            BarcodeScanning.getClient().process(image)
+                .addOnSuccessListener { codes ->
+                    val value = codes.firstOrNull()?.rawValue
+                    if (!value.isNullOrBlank()) applyScanned(value)
+                }
+        } catch (_: Exception) {}
+    }
+
     val dark = LocalIsDark.current
     val lang = LocalAppLanguage.current
     fun c(light: Color, darkColor: Color) = if (dark) darkColor else light
@@ -622,12 +641,19 @@ private fun DownloadProfileDialog(
                     }
                     TextButton(onClick = onDismiss) { Text(L("取消")) }
                 }
-                Button(
-                    onClick = { showScanner = true },
-                    shape = RoundedCornerShape(16.dp),
-                    modifier = Modifier.fillMaxWidth().height(48.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF007AFF))
-                ) { Text(L("扫码二维码")) }
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                    Button(
+                        onClick = { showScanner = true },
+                        shape = RoundedCornerShape(16.dp),
+                        modifier = Modifier.weight(1f).height(48.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF007AFF))
+                    ) { Text(L("扫码二维码")) }
+                    OutlinedButton(
+                        onClick = { galleryLauncher.launch("image/*") },
+                        shape = RoundedCornerShape(16.dp),
+                        modifier = Modifier.weight(1f).height(48.dp)
+                    ) { Text(L("从相册选择")) }
+                }
                 OutlinedTextField(
                     value = raw,
                     onValueChange = { raw = it; parseLpa(it) },
