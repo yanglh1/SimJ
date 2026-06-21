@@ -1,6 +1,6 @@
-# simJ 正式版 · v3.0.3-pre
+# simJ 正式版 · v3.0.5
 
-[查看本版说明和下载 APK](https://github.com/yanglh1/SimJ/releases/tag/v3.0.3-pre)
+[查看本版说明和下载 APK](https://github.com/yanglh1/SimJ/releases/tag/v3.0.5)
 
 此标签保留版本号和公开资料。Android 客户端源码已转为私有维护。
 
