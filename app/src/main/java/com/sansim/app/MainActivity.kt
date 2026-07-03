@@ -308,7 +308,7 @@ class MainActivity: ComponentActivity(){ private val req=registerForActivityResu
                     }
                     Box(Modifier.weight(1f).fillMaxWidth()){
                         when(screen){
-                            "home"->Home(ctx,records,settings,search,filter,sortMode,{filter=it},{sortMode=if(sortMode=="到期近") "到期远" else "到期近"},{edit=PhoneNumberRecord()},{edit=it},{r->records=records.filter{it.id!=r.id};DataStore.saveRecords(ctx,records); autoCloudSync(records,settings)},{dial(ctx,it)},{trafficTarget=it},{r,months->val nr=r.copy(expireDate=(runCatching{LocalDate.parse(r.expireDate)}.getOrNull()?:LocalDate.now()).plusDays(months.toLong()).toString());records=records.map{if(it.id==r.id)nr else it};DataStore.saveRecords(ctx,records); autoCloudSync(records,settings)})
+                            "home"->Home(ctx,records,settings,search,filter,sortMode,{filter=it},{sortMode=if(sortMode=="到期近") "到期远" else "到期近"},{sortMode=it},{edit=PhoneNumberRecord()},{edit=it},{r->records=records.filter{it.id!=r.id};DataStore.saveRecords(ctx,records); autoCloudSync(records,settings)},{dial(ctx,it)},{trafficTarget=it},{r,months->val nr=r.copy(expireDate=(runCatching{LocalDate.parse(r.expireDate)}.getOrNull()?:LocalDate.now()).plusDays(months.toLong()).toString());records=records.map{if(it.id==r.id)nr else it};DataStore.saveRecords(ctx,records); autoCloudSync(records,settings)})
                             "keep"->KeepPage(records,{r,m-> val nr=r.copy(expireDate=(runCatching{LocalDate.parse(r.expireDate)}.getOrNull()?:LocalDate.now()).plusDays(m.toLong()).toString()); records=records.map{if(it.id==r.id)nr else it}; DataStore.saveRecords(ctx,records); autoCloudSync(records,settings)})
                             "tools"->ToolsPage(ctx,settings,records,{trafficTarget=it},{dial(ctx,it)},{ exportDialog="json" to exportRecordsJson(records,settings) },{ exportDialog="csv" to exportRecordsCsv(records) },{ text-> val (imported,importedSettings)=parseRecordsAndSettings(text); if(imported.isNotEmpty()){ records=imported; DataStore.saveRecords(ctx,records); if(importedSettings!=null){ settings=importedSettings; DataStore.save设置(ctx,settings) }; autoCloudSync(records,settings); toolMessage=tx("导入完成")+"：${records.size} "+tx("个号码")+(if(importedSettings!=null) " + "+tx("配置已恢复") else "") } else toolMessage=tx("导入失败：未识别 JSON/CSV 数据") })
                             "settings"->{
@@ -404,11 +404,20 @@ fun shareExportFile(ctx:Context,fileName:String,mime:String,content:String,title
     Box(Modifier.size(34.dp).clip(RoundedCornerShape(17.dp)).background(Color.White.copy(alpha=.92f)).border(.6.dp,Color(0xFFE5E7EB),RoundedCornerShape(17.dp)).clickable{onClick()},contentAlignment=Alignment.Center){Text(text,fontSize=15.sp,fontWeight=FontWeight.SemiBold,color=Color(0xFF374151))}
 }
 
-@Composable fun FilterToolRow(filter:String,sortMode:String,onFilter:(String)->Unit,onSort:()->Unit,count:Int){
+@Composable fun FilterToolRow(filter:String,sortMode:String,onFilter:(String)->Unit,onSort:()->Unit,onSortBy:(String)->Unit,count:Int){
+    var sortMenuExpanded by remember{ mutableStateOf(false) }
+    val sortLabel=when(sortMode){"到期近"->L("近到远");"到期远"->L("远到近");"运营商"->L("运营商");"国家"->L("国家");else->L("排序")}
     Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.Center,verticalAlignment=Alignment.CenterVertically){
         Row(horizontalArrangement=Arrangement.spacedBy(6.dp),verticalAlignment=Alignment.CenterVertically){
             FilterTool("≡",filter,Modifier.height(30.dp)){onFilter(when(filter){"全部"->"正常";"正常"->"即将到期";"即将到期"->"已过期";else->"全部"})}
             FilterTool("↕",if(sortMode=="到期近") L("近到远") else L("远到近"),Modifier.height(30.dp)){onSort()}
+            Box(Modifier.height(30.dp).clip(RoundedCornerShape(10.dp)).background(Color(0xFF10B981)).clickable{sortMenuExpanded=true}.padding(horizontal=10.dp),contentAlignment=Alignment.Center){Text(L("排序"),fontSize=11.sp,fontWeight=FontWeight.SemiBold,color=Color.White)}
+            DropdownMenu(expanded=sortMenuExpanded,onDismissRequest={sortMenuExpanded=false}){
+                DropdownMenuItem(text={Text(L("到期近→远"),color=if(sortMode=="到期近") Color(0xFF007AFF) else Color(0xFF111827))},onClick={onSortBy("到期近");sortMenuExpanded=false})
+                DropdownMenuItem(text={Text(L("到期远→近"),color=if(sortMode=="到期远") Color(0xFF007AFF) else Color(0xFF111827))},onClick={onSortBy("到期远");sortMenuExpanded=false})
+                DropdownMenuItem(text={Text(L("按运营商"),color=if(sortMode=="运营商") Color(0xFF007AFF) else Color(0xFF111827))},onClick={onSortBy("运营商");sortMenuExpanded=false})
+                DropdownMenuItem(text={Text(L("按国家"),color=if(sortMode=="国家") Color(0xFF007AFF) else Color(0xFF111827))},onClick={onSortBy("国家");sortMenuExpanded=false})
+            }
             Box(Modifier.height(30.dp).clip(RoundedCornerShape(10.dp)).background(Color(0xFF93C5FD).copy(alpha=.25f)).clickable{}.padding(horizontal=10.dp),contentAlignment=Alignment.Center){Text("$count",fontSize=12.sp,fontWeight=FontWeight.Bold,color=Color(0xFF3B82F6))}
         }
     }
@@ -1138,7 +1147,7 @@ object OperatorLogoAssets {
     }else Box(Modifier.fillMaxSize().background(if(settings.dark) Color(0xFF0B0F17) else Color(0xFFF4F5F7)))
 }
 
-@Composable fun Home(ctx:Context,records:List<PhoneNumberRecord>,settings:App设置,search:String,filter:String,sortMode:String,on筛选:(String)->Unit,on排序:()->Unit,onAdd:()->Unit,on编辑:(PhoneNumberRecord)->Unit,onDel:(PhoneNumberRecord)->Unit,onDial:(PhoneNumberRecord)->Unit,onTraffic:(PhoneNumberRecord)->Unit,onKeep:(PhoneNumberRecord,Int)->Unit){
+@Composable fun Home(ctx:Context,records:List<PhoneNumberRecord>,settings:App设置,search:String,filter:String,sortMode:String,on筛选:(String)->Unit,on排序:()->Unit,onSortBy:(String)->Unit,onAdd:()->Unit,on编辑:(PhoneNumberRecord)->Unit,onDel:(PhoneNumberRecord)->Unit,onDial:(PhoneNumberRecord)->Unit,onTraffic:(PhoneNumberRecord)->Unit,onKeep:(PhoneNumberRecord,Int)->Unit){
     val today=LocalDate.now()
     fun daysOf(r:PhoneNumberRecord)=runCatching{LocalDate.parse(r.expireDate).toEpochDay()-today.toEpochDay()}.getOrNull()
     val q=search.trim().lowercase()
@@ -1147,11 +1156,16 @@ object OperatorLogoAssets {
         val ok=when(filter){"正常"->d!=null && d>settings.remind天;"即将到期"->d!=null && d in 0..settings.remind天;"已过期"->d!=null && d<0;else->true}
         ok && (q.isEmpty() || (r.number+r.operator+r.countryName+r.countryCode+r.note).lowercase().contains(q))
     }
-    val shown=if(sortMode=="到期远") filtered.sortedByDescending{ daysOf(it) ?: Long.MIN_VALUE } else filtered.sortedBy{ daysOf(it) ?: Long.MAX_VALUE }
+    val shown=when(sortMode){
+        "到期远"->filtered.sortedByDescending{ daysOf(it) ?: Long.MIN_VALUE }
+        "运营商"->filtered.sortedBy{ it.operator.ifBlank{it.countryName} }
+        "国家"->filtered.sortedBy{ it.countryName }
+        else->filtered.sortedBy{ daysOf(it) ?: Long.MAX_VALUE }
+    }
     Box(Modifier.fillMaxSize()){
         AppBackground(settings)
         LazyColumn(Modifier.fillMaxSize().padding(horizontal=22.dp),verticalArrangement=Arrangement.spacedBy(9.dp)){
-            item{ FilterToolRow(filter,sortMode,on筛选,on排序,shown.size) }
+            item{ FilterToolRow(filter,sortMode,on筛选,on排序,onSortBy,shown.size) }
             if(shown.isEmpty()) item{ Box(Modifier.fillMaxWidth().height(260.dp),contentAlignment=Alignment.Center){ Column(horizontalAlignment=Alignment.CenterHorizontally){Text(L("暂无号码"),fontSize=18.sp,fontWeight=FontWeight.SemiBold);Text(L("点击右下角添加号码"),fontSize=13.sp,color=Color(0xFF8E8E93))} } }
             else items(shown,key={it.id}){ r-> CompactSimCard(r,on编辑,onDel,onTraffic,onKeep,daysOf(r),settings.remind天,settings.showFlag,settings.dark) }
             item{ Spacer(Modifier.height(90.dp)) }
