@@ -61,6 +61,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -100,11 +101,14 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.core.content.FileProvider
 import com.sansim.app.esim.EsimScreen
 import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.Popup
 import kotlin.concurrent.thread
 import kotlin.math.roundToInt
 import com.sansim.app.update.UpdateInfo
 import com.sansim.app.update.UpdateChecker
 import com.sansim.app.update.UpdateDialog
+import sh.calvin.reorderable.ReorderableItem
+import sh.calvin.reorderable.rememberReorderableLazyListState
 
 val LocalIsDark = compositionLocalOf { false }
 @Composable private fun dk(dark: Color, light: Color): Color = if(LocalIsDark.current) dark else light
@@ -124,10 +128,10 @@ class SanSimApplication: Application() { override fun onCreate(){ super.onCreate
 object DataStore {
     fun load设置(ctx:Context):App设置 {
         val p=ctx.getSharedPreferences(PREF,0); val o=JSONObject(p.getString("settings","{}")!!)
-        return App设置(o.optBoolean("dark"),o.optInt("remind天",7),o.optString("trafficUrl","https://speed.cloudflare.com/__down?bytes=10485760"),o.optDouble("trafficKb",1.0),o.optBoolean("tgEnabled"),o.optString("botToken"),o.optString("chatId"),o.optString("keepCycle","月"),o.optString("backgroundUri",""),o.optDouble("backgroundAlpha",0.72).toFloat(),o.optBoolean("reminderEnabled",true),o.optBoolean("notificationEnabled",true),o.optInt("remindHour",9),o.optInt("remindMinute",0),o.optString("language","简体中文"),o.optBoolean("emailQuickEnabled",true),o.optBoolean("smtpEnabled",false),o.optString("smtpHost",""),o.optInt("smtpPort",465),o.optString("smtpUser",""),o.optString("smtpPass",""),o.optString("smtpFrom",""),o.optString("smtpTo",""),o.optBoolean("cloudEnabled",false),o.optString("cloudUrl","https://ccs.ziranaa.top:16670"),o.optString("cloudApiKey",""),o.optBoolean("cloudTelegramEnabled",true),o.optBoolean("cloudEmailEnabled",true),o.optBoolean("cloudAutoSync",false),o.optBoolean("showFlag",true))
+        return App设置(o.optBoolean("dark"),o.optInt("remind天",7),o.optString("trafficUrl","https://speed.cloudflare.com/__down?bytes=10485760"),o.optDouble("trafficKb",1.0),o.optBoolean("tgEnabled"),o.optString("botToken"),o.optString("chatId"),o.optString("keepCycle","月"),o.optString("backgroundUri",""),o.optDouble("backgroundAlpha",0.72).toFloat(),o.optBoolean("reminderEnabled",true),o.optBoolean("notificationEnabled",true),o.optInt("remindHour",9),o.optInt("remindMinute",0),o.optString("language","简体中文"),o.optBoolean("emailQuickEnabled",true),o.optBoolean("smtpEnabled",false),o.optString("smtpHost",""),o.optInt("smtpPort",465),o.optString("smtpUser",""),o.optString("smtpPass",""),o.optString("smtpFrom",""),o.optString("smtpTo",""),o.optBoolean("cloudEnabled",false),o.optString("cloudUrl","https://ccs.ziranaa.top:16670"),o.optString("cloudApiKey",""),o.optBoolean("cloudTelegramEnabled",true),o.optBoolean("cloudEmailEnabled",true),o.optBoolean("cloudAutoSync",false),o.optBoolean("showFlag",true),o.optBoolean("bankCardStyle",false))
     }
     fun save设置(ctx:Context,s:App设置){
-        val o=JSONObject().put("dark",s.dark).put("remind天",s.remind天).put("trafficUrl",s.trafficUrl).put("trafficKb",s.trafficKb).put("tgEnabled",s.tgEnabled).put("botToken",s.botToken).put("chatId",s.chatId).put("keepCycle",s.keepCycle).put("backgroundUri",s.backgroundUri).put("backgroundAlpha",s.backgroundAlpha.toDouble()).put("reminderEnabled",s.reminderEnabled).put("notificationEnabled",s.notificationEnabled).put("remindHour",s.remindHour).put("remindMinute",s.remindMinute).put("language",s.language).put("emailQuickEnabled",s.emailQuickEnabled).put("smtpEnabled",s.smtpEnabled).put("smtpHost",s.smtpHost).put("smtpPort",s.smtpPort).put("smtpUser",s.smtpUser).put("smtpPass",s.smtpPass).put("smtpFrom",s.smtpFrom).put("smtpTo",s.smtpTo).put("cloudEnabled",s.cloudEnabled).put("cloudUrl",s.cloudUrl).put("cloudApiKey",s.cloudApiKey).put("cloudTelegramEnabled",s.cloudTelegramEnabled).put("cloudEmailEnabled",s.cloudEmailEnabled).put("cloudAutoSync",s.cloudAutoSync).put("showFlag",s.showFlag)
+        val o=JSONObject().put("dark",s.dark).put("remind天",s.remind天).put("trafficUrl",s.trafficUrl).put("trafficKb",s.trafficKb).put("tgEnabled",s.tgEnabled).put("botToken",s.botToken).put("chatId",s.chatId).put("keepCycle",s.keepCycle).put("backgroundUri",s.backgroundUri).put("backgroundAlpha",s.backgroundAlpha.toDouble()).put("reminderEnabled",s.reminderEnabled).put("notificationEnabled",s.notificationEnabled).put("remindHour",s.remindHour).put("remindMinute",s.remindMinute).put("language",s.language).put("emailQuickEnabled",s.emailQuickEnabled).put("smtpEnabled",s.smtpEnabled).put("smtpHost",s.smtpHost).put("smtpPort",s.smtpPort).put("smtpUser",s.smtpUser).put("smtpPass",s.smtpPass).put("smtpFrom",s.smtpFrom).put("smtpTo",s.smtpTo).put("cloudEnabled",s.cloudEnabled).put("cloudUrl",s.cloudUrl).put("cloudApiKey",s.cloudApiKey).put("cloudTelegramEnabled",s.cloudTelegramEnabled).put("cloudEmailEnabled",s.cloudEmailEnabled).put("cloudAutoSync",s.cloudAutoSync).put("showFlag",s.showFlag).put("bankCardStyle",s.bankCardStyle)
         ctx.getSharedPreferences(PREF,0).edit().putString("settings",o.toString()).apply(); ReminderScheduler.schedule全部(ctx)
     }
     fun normalizeLongTerm(r:PhoneNumberRecord):PhoneNumberRecord{
@@ -139,14 +143,23 @@ object DataStore {
     }
     fun loadRecords(ctx:Context):List<PhoneNumberRecord>{
         val arr=JSONArray(ctx.getSharedPreferences(PREF,0).getString("records","[]"))
-        return (0 until arr.length()).map{ val o=arr.getJSONObject(it)
+        return (0 until arr.length()).mapIndexed{ idx,it-> val o=arr.getJSONObject(it)
             normalizeLongTerm(PhoneNumberRecord(
                 id=o.optString("id",UUID.randomUUID().toString()), countryCode=o.optString("countryCode","+86"), countryName=o.optString("countryName","中国"), flag=o.optString("flag","🇨🇳"), number=o.optString("number"), operator=o.optString("operator"), expireDate=o.optString("expireDate",LocalDate.now().plusDays(30).toString()), note=o.optString("note"),
-                balance=o.optString("balance"), eid=o.optString("eid"), smdp=o.optString("smdp"), activationCode=o.optString("activationCode"), startDate=o.optString("startDate",LocalDate.now().toString()), createdAt=o.optString("createdAt",LocalDate.now().toString()), activatedAt=o.optString("activatedAt"), longTerm=o.optBoolean("longTerm",false), cycleDays=o.optInt("cycleDays",30), signalStatus=o.optString("signalStatus","在线")
+                balance=o.optString("balance"), eid=o.optString("eid"), smdp=o.optString("smdp"), activationCode=o.optString("activationCode"), startDate=o.optString("startDate",LocalDate.now().toString()), createdAt=o.optString("createdAt",LocalDate.now().toString()), activatedAt=o.optString("activatedAt"), longTerm=o.optBoolean("longTerm",false), cycleDays=o.optInt("cycleDays",30), signalStatus=o.optString("signalStatus","在线"), tags=o.optString("tags",""), transactionNotes=o.optString("transactionNotes",""), customPrompt=o.optString("customPrompt",""), websiteURL=o.optString("websiteURL",""), cyclePaymentMinorUnits=o.optInt("cyclePaymentMinorUnits",0), currencyCode=o.optString("currencyCode",""), cardBackgroundAssetName=o.optString("cardBackgroundAssetName",""), cardColorHex=o.optString("cardColorHex",""), cardType=o.optString("cardType","prepaid"), sortOrder=o.optInt("sortOrder",(idx+1)*10)
             ))
         }
     }
-    fun recordJson(r:PhoneNumberRecord)=JSONObject().put("id",r.id).put("countryCode",r.countryCode).put("countryName",r.countryName).put("flag",r.flag).put("number",r.number).put("operator",r.operator).put("expireDate",r.expireDate).put("note",r.note).put("balance",r.balance).put("eid",r.eid).put("smdp",r.smdp).put("activationCode",r.activationCode).put("startDate",r.startDate).put("createdAt",r.createdAt).put("activatedAt",r.activatedAt).put("longTerm",r.longTerm).put("cycleDays",r.cycleDays).put("signalStatus",r.signalStatus)
+    fun recordJson(r:PhoneNumberRecord)=JSONObject()
+        .put("id",r.id).put("countryCode",r.countryCode).put("countryName",r.countryName).put("flag",r.flag)
+        .put("number",r.number).put("operator",r.operator).put("expireDate",r.expireDate).put("note",r.note)
+        .put("balance",r.balance).put("eid",r.eid).put("smdp",r.smdp).put("activationCode",r.activationCode)
+        .put("startDate",r.startDate).put("createdAt",r.createdAt).put("activatedAt",r.activatedAt)
+        .put("longTerm",r.longTerm).put("cycleDays",r.cycleDays).put("signalStatus",r.signalStatus)
+        .put("tags",r.tags).put("transactionNotes",r.transactionNotes).put("customPrompt",r.customPrompt)
+        .put("websiteURL",r.websiteURL).put("cyclePaymentMinorUnits",r.cyclePaymentMinorUnits)
+        .put("currencyCode",r.currencyCode).put("cardBackgroundAssetName",r.cardBackgroundAssetName)
+        .put("cardColorHex",r.cardColorHex).put("cardType",r.cardType).put("sortOrder",r.sortOrder)
     fun saveRecords(ctx:Context,list:List<PhoneNumberRecord>){ val arr=JSONArray(); list.forEach{ arr.put(recordJson(it)) }; ctx.getSharedPreferences(PREF,0).edit().putString("records",arr.toString()).apply(); ReminderScheduler.schedule全部(ctx) }
 }
 
@@ -257,7 +270,7 @@ class MainActivity: ComponentActivity(){ private val req=registerForActivityResu
     var toolMessage by remember{ mutableStateOf<String?>(null) }
     var exportDialog by remember{ mutableStateOf<Pair<String,String>?>(null) }
     var filter by remember{ mutableStateOf("全部") }
-    var sortMode by remember{ mutableStateOf("到期近") }
+    var sortMode by remember{ mutableStateOf("自定义") }
     var search by remember{ mutableStateOf("") }
     var updateInfo by remember { mutableStateOf<UpdateInfo?>(null) }
     val currentVersion = try { ctx.packageManager.getPackageInfo(ctx.packageName,0).versionName ?: "0.0.0" } catch(_:Exception) { "0.0.0" }
@@ -265,9 +278,25 @@ class MainActivity: ComponentActivity(){ private val req=registerForActivityResu
     val lang = settings.language
     fun tx(key:String)=tr(lang,key)
     fun autoCloudSync(rs:List<PhoneNumberRecord>, st:App设置){
-        if(st.cloudEnabled && st.cloudAutoSync && cleanCloudApiKey(st.cloudApiKey).isNotBlank()){
-            cloudPost(st,"/api/sync",cloudPayload(rs,st)){_,_->}
+        if(st.cloudEnabled && st.cloudAutoSync && cleanCloudApiKey(st.cloudApiKey).isNotBlank() && rs.isNotEmpty()){
+            cloudGet(st,"/api/sync"){ok,msg->
+                if(ok || msg.contains("404") || msg.contains("暂无") || msg.contains("no cloud data",true)){
+                    val (cloudRecords,cloudSettings)=if(ok) parseCloudPayloadResponse(msg) else Pair(emptyList<PhoneNumberRecord>(),null)
+                    val merged=mergeRecords(cloudRecords,rs)
+                    val mergedSettings=mergeCloudSettings(st,cloudSettings)
+                    cloudPost(mergedSettings,"/api/sync",cloudPayload(merged,mergedSettings)){okSync,_-> if(okSync) cloudPost(mergedSettings,"/api/check-now",cloudPayload(merged,mergedSettings)){_,_->} }
+                }
+            }
         }
+    }
+    fun normalizeSortOrder(list:List<PhoneNumberRecord>)=list.mapIndexed{idx,r->r.copy(sortOrder=(idx+1)*10)}
+    fun reorderRecordsById(orderedIds:List<String>){
+        val map=records.associateBy{it.id}
+        val ordered=orderedIds.mapNotNull{map[it]}
+        val rest=records.filterNot{orderedIds.contains(it.id)}
+        records=normalizeSortOrder(ordered+rest)
+        DataStore.saveRecords(ctx,records)
+        autoCloudSync(records,settings)
     }
     MaterialTheme(colors){
     LaunchedEffect(Unit) {
@@ -285,7 +314,8 @@ class MainActivity: ComponentActivity(){ private val req=registerForActivityResu
             if(editing && edit!=null){
                 Full编辑Screen(init=edit!!, onDismiss={edit=null}, onSave={r->
                     val c=Countries.list.firstOrNull{it.code==r.countryCode && it.name==r.countryName} ?: Countries.list.firstOrNull{it.code==r.countryCode} ?: Countries.list.first()
-                    val nr=r.copy(countryCode=c.code,countryName=c.name,flag=c.flag,operator= if(r.operator.isBlank()) guessOperator(r.number,c.iso) else r.operator, createdAt=if(r.createdAt.isBlank()) LocalDate.now().toString() else r.createdAt, activatedAt=if(r.activatedAt.isBlank() && (r.smdp.isNotBlank() || r.activationCode.isNotBlank())) LocalDate.now().toString() else r.activatedAt)
+                    val nr0=r.copy(countryCode=c.code,countryName=c.name,flag=c.flag,operator= if(r.operator.isBlank()) guessOperator(r.number,c.iso) else r.operator, createdAt=if(r.createdAt.isBlank()) LocalDate.now().toString() else r.createdAt, activatedAt=if(r.activatedAt.isBlank() && (r.smdp.isNotBlank() || r.activationCode.isNotBlank())) LocalDate.now().toString() else r.activatedAt)
+                    val nr=if(records.any{it.id==nr0.id}) nr0 else nr0.copy(sortOrder=((records.maxOfOrNull{it.sortOrder}?:0)+10).coerceAtLeast((records.size+1)*10))
                     records= if(records.any{it.id==nr.id}) records.map{if(it.id==nr.id)nr else it} else records+nr
                     DataStore.saveRecords(ctx,records); autoCloudSync(records,settings)
                     edit=null
@@ -308,7 +338,7 @@ class MainActivity: ComponentActivity(){ private val req=registerForActivityResu
                     }
                     Box(Modifier.weight(1f).fillMaxWidth()){
                         when(screen){
-                            "home"->Home(ctx,records,settings,search,filter,sortMode,{filter=it},{sortMode=if(sortMode=="到期近") "到期远" else "到期近"},{edit=PhoneNumberRecord()},{edit=it},{r->records=records.filter{it.id!=r.id};DataStore.saveRecords(ctx,records); autoCloudSync(records,settings)},{dial(ctx,it)},{trafficTarget=it},{r,months->val nr=r.copy(expireDate=(runCatching{LocalDate.parse(r.expireDate)}.getOrNull()?:LocalDate.now()).plusDays(months.toLong()).toString());records=records.map{if(it.id==r.id)nr else it};DataStore.saveRecords(ctx,records); autoCloudSync(records,settings)})
+                            "home"->Home(ctx,records,settings,search,filter,sortMode,{filter=it},{sortMode=when(sortMode){"自定义"->"到期近";"到期近"->"到期远";else->"自定义"}},{edit=PhoneNumberRecord()},{edit=it},{r->records=records.filter{it.id!=r.id};DataStore.saveRecords(ctx,records); autoCloudSync(records,settings)},{dial(ctx,it)},{trafficTarget=it},{r,months->val nr=r.copy(expireDate=(runCatching{LocalDate.parse(r.expireDate)}.getOrNull()?:LocalDate.now()).plusDays(months.toLong()).toString());records=records.map{if(it.id==r.id)nr else it};DataStore.saveRecords(ctx,records); autoCloudSync(records,settings)},{ids->reorderRecordsById(ids)})
                             "keep"->KeepPage(records,{r,m-> val nr=r.copy(expireDate=(runCatching{LocalDate.parse(r.expireDate)}.getOrNull()?:LocalDate.now()).plusDays(m.toLong()).toString()); records=records.map{if(it.id==r.id)nr else it}; DataStore.saveRecords(ctx,records); autoCloudSync(records,settings)})
                             "tools"->ToolsPage(ctx,settings,records,{trafficTarget=it},{dial(ctx,it)},{ exportDialog="json" to exportRecordsJson(records,settings) },{ exportDialog="csv" to exportRecordsCsv(records) },{ text-> val (imported,importedSettings)=parseRecordsAndSettings(text); if(imported.isNotEmpty()){ records=imported; DataStore.saveRecords(ctx,records); if(importedSettings!=null){ settings=importedSettings; DataStore.save设置(ctx,settings) }; autoCloudSync(records,settings); toolMessage=tx("导入完成")+"：${records.size} "+tx("个号码")+(if(importedSettings!=null) " + "+tx("配置已恢复") else "") } else toolMessage=tx("导入失败：未识别 JSON/CSV 数据") })
                             "settings"->{
@@ -317,7 +347,7 @@ class MainActivity: ComponentActivity(){ private val req=registerForActivityResu
                                         val info = runCatching { kotlinx.coroutines.runBlocking { UpdateChecker.check(currentVersion) } }.getOrNull()
                                         if (info != null) { updateInfo = info }
                                     }
-                                },on={s->settings=s;DataStore.save设置(ctx,s); autoCloudSync(records,s)},onTraffic={trafficTarget=it},onDial={dial(ctx,it)},onExportJson={exportDialog="json" to exportRecordsJson(records,settings)},onExportCsv={exportDialog="csv" to exportRecordsCsv(records)},onImportText={text-> val (imported,importedSettings)=parseRecordsAndSettings(text); if(imported.isNotEmpty()){ records=imported; DataStore.saveRecords(ctx,records); if(importedSettings!=null){ settings=importedSettings; DataStore.save设置(ctx,settings) }; autoCloudSync(records,settings); toolMessage=tx("导入完成")+"：${records.size} "+tx("个号码")+(if(importedSettings!=null) " + "+tx("配置已恢复") else "") } else toolMessage=tx("导入失败：未识别 JSON/CSV 数据") })
+                                },on={s->settings=s;DataStore.save设置(ctx,s); autoCloudSync(records,s)},onTraffic={trafficTarget=it},onDial={dial(ctx,it)},onExportJson={exportDialog="json" to exportRecordsJson(records,settings)},onExportCsv={exportDialog="csv" to exportRecordsCsv(records)},onImportText={text-> val (imported,importedSettings)=parseRecordsAndSettings(text); if(imported.isNotEmpty()){ records=imported; DataStore.saveRecords(ctx,records); if(importedSettings!=null){ settings=importedSettings; DataStore.save设置(ctx,settings) }; autoCloudSync(records,settings); toolMessage=tx("导入完成")+"：${records.size} "+tx("个号码")+(if(importedSettings!=null) " + "+tx("配置已恢复") else "") } else toolMessage=tx("导入失败：未识别 JSON/CSV 数据") },onCloudRestore={imported,importedSettings-> if(imported.isNotEmpty()){ records=imported; DataStore.saveRecords(ctx,records); if(importedSettings!=null){ settings=importedSettings; DataStore.save设置(ctx,settings) }; toolMessage=tx("云端恢复完成")+"：${records.size} "+tx("个号码") } },onImportSimHub={imported->records=imported;DataStore.saveRecords(ctx,records);autoCloudSync(records,settings);toolMessage=tx("SimHub 导入完成")+"：${records.size} "+tx("个号码")})
                             }
                             "countries"->CountryPage()
                             "esim"->EsimScreen()
@@ -408,7 +438,7 @@ fun shareExportFile(ctx:Context,fileName:String,mime:String,content:String,title
     Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.Center,verticalAlignment=Alignment.CenterVertically){
         Row(horizontalArrangement=Arrangement.spacedBy(6.dp),verticalAlignment=Alignment.CenterVertically){
             FilterTool("≡",filter,Modifier.height(30.dp)){onFilter(when(filter){"全部"->"正常";"正常"->"即将到期";"即将到期"->"已过期";else->"全部"})}
-            FilterTool("↕",if(sortMode=="到期近") L("近到远") else L("远到近"),Modifier.height(30.dp)){onSort()}
+            FilterTool("↕",when(sortMode){"自定义"->"自定义";"到期近"->L("近到远");else->L("远到近")},Modifier.height(30.dp)){onSort()}
             Box(Modifier.height(30.dp).clip(RoundedCornerShape(10.dp)).background(Color(0xFF93C5FD).copy(alpha=.25f)).clickable{}.padding(horizontal=10.dp),contentAlignment=Alignment.Center){Text("$count",fontSize=12.sp,fontWeight=FontWeight.Bold,color=Color(0xFF3B82F6))}
         }
     }
@@ -419,18 +449,22 @@ fun shareExportFile(ctx:Context,fileName:String,mime:String,content:String,title
 }
 
 
-@Composable fun CompactSimCard(r:PhoneNumberRecord,on编辑:(PhoneNumberRecord)->Unit,onDel:(PhoneNumberRecord)->Unit,onTraffic:(PhoneNumberRecord)->Unit,onKeep:(PhoneNumberRecord,Int)->Unit,days:Long?,remindDays:Int,showFlag:Boolean=true,dark:Boolean=false){
+@OptIn(ExperimentalFoundationApi::class)
+@Composable fun CompactSimCard(r:PhoneNumberRecord,on编辑:(PhoneNumberRecord)->Unit,onDel:(PhoneNumberRecord)->Unit,onTraffic:(PhoneNumberRecord)->Unit,onKeep:(PhoneNumberRecord,Int)->Unit,days:Long?,remindDays:Int,showFlag:Boolean=true,dark:Boolean=false,bankCardStyle:Boolean=false,sorting:Boolean=false,onStartSort:()->Unit={},dragModifier:Modifier=Modifier,isDragging:Boolean=false){
     val progress=when{days==null->.35f; days<0->.04f; else->(days.coerceIn(0,120).toFloat()/120f).coerceIn(.08f,.98f)}
     var hidden by remember{ mutableStateOf(true) }
     var del by remember{ mutableStateOf(false) }
     var keep by remember{ mutableStateOf(false) }
-    val cardBg=if(dark) Color(0xFF1E2430).copy(alpha=.85f) else Color.White.copy(alpha=.35f); val cardBorder=if(dark) Color(0xFF2A3040).copy(alpha=.60f) else Color.White.copy(alpha=.50f); val txtPrimary=if(dark) Color(0xFFE8EAED) else Color(0xFF111827); val txtSecondary=if(dark) Color(0xFF9AA0A6) else Color(0xFF6B7280); val txtBody=if(dark) Color(0xFFD1D5DB) else Color(0xFF374151)
-    Card(shape=RoundedCornerShape(24.dp),colors=CardDefaults.cardColors(containerColor=cardBg),elevation=CardDefaults.cardElevation(0.dp),modifier=Modifier.fillMaxWidth().height(150.dp).border(1.dp,cardBorder,RoundedCornerShape(24.dp))){
+    var showMenu by remember{ mutableStateOf(false) }
+    val cardBg=if(dark) Color(0xFF1E2430).copy(alpha=.85f) else Color.White.copy(alpha=.35f); val cardBorder=if(dark) Color(0xFF2A3040).copy(alpha=.60f) else Color.White.copy(alpha=.50f); val txtPrimary=if(dark) Color(0xFFE8EAED) else if(showFlag) Color.White else Color(0xFF111827); val txtSecondary=if(dark) Color(0xFF9AA0A6) else if(showFlag) Color.White.copy(alpha=.85f) else Color(0xFF6B7280); val txtBody=if(dark) Color(0xFFD1D5DB) else if(showFlag) Color.White.copy(alpha=.9f) else Color(0xFF374151)
+    val clipboardManager = LocalClipboardManager.current
+    Card(shape=RoundedCornerShape(24.dp),colors=CardDefaults.cardColors(containerColor=cardBg),elevation=CardDefaults.cardElevation(0.dp),modifier=Modifier.fillMaxWidth().then(if(bankCardStyle) Modifier.aspectRatio(1.60f) else Modifier.height(150.dp)).graphicsLayer{ scaleX=if(isDragging) 1.025f else 1f; scaleY=if(isDragging) 1.025f else 1f; shadowElevation=if(isDragging) 22f else 0f }.border(1.dp,cardBorder,RoundedCornerShape(24.dp)).then(if(sorting) dragModifier else Modifier.combinedClickable(onClick={},onLongClick={showMenu=true}))){
         Box(Modifier.fillMaxSize()){
             // frosted glass shimmer
             val glass=if(dark) listOf(Color(0xFF1E2430).copy(alpha=.15f),Color(0xFF1E2430).copy(alpha=.06f),Color(0xFF1E2430).copy(alpha=.12f)) else listOf(Color.White.copy(alpha=.18f),Color.White.copy(alpha=.08f),Color.White.copy(alpha=.15f)); Box(Modifier.fillMaxSize().background(Brush.verticalGradient(glass)).clip(RoundedCornerShape(24.dp)))
-            if(showFlag){
-                FlagArtPanel(r,Modifier.align(Alignment.CenterEnd).fillMaxHeight().fillMaxWidth(.43f))
+            if(showFlag || bankCardStyle){
+                FlagArtPanel(r,Modifier.fillMaxSize(),bankCardStyle)
+            Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha=0.3f)))
             }
             Column(Modifier.fillMaxSize().padding(start=10.dp,end=10.dp,top=7.dp,bottom=6.dp),verticalArrangement=Arrangement.SpaceBetween){
                 Row(verticalAlignment=Alignment.CenterVertically){
@@ -441,9 +475,10 @@ fun shareExportFile(ctx:Context,fileName:String,mime:String,content:String,title
                     else Text("∞",fontSize=11.sp,fontWeight=FontWeight.Bold,color=Color.White,modifier=Modifier.clip(RoundedCornerShape(999.dp)).background(Color(0xFF007AFF)).padding(horizontal=6.dp,vertical=2.dp))
                     Spacer(Modifier.width(5.dp))
                     Text(r.countryName,fontSize=12.sp,color=txtSecondary,maxLines=1,overflow=TextOverflow.Ellipsis,modifier=Modifier.widthIn(max=72.dp))
+                    if(sorting){ Spacer(Modifier.width(6.dp)); Text("≡",fontSize=20.sp,fontWeight=FontWeight.Bold,color=txtSecondary) }
                 }
                 Row(verticalAlignment=Alignment.CenterVertically){
-                    Text(L("预付费")+" · ",fontSize=12.sp,color=txtBody,maxLines=1)
+                    Text(planLine(r)+" · ",fontSize=12.sp,color=txtBody,maxLines=1,overflow=TextOverflow.Ellipsis)
                     Box(Modifier.size(13.dp).clip(RoundedCornerShape(99.dp)).background(Color(0xFF22C55E)),contentAlignment=Alignment.Center){Text("✓",fontSize=8.sp,color=Color.White)}
                     Spacer(Modifier.width(4.dp))
                     Text("${formatDateByLang(r.expireDate, LocalAppLanguage.current)} · ${expireText(LocalAppLanguage.current,days)}",fontSize=12.sp,color=Color(0xFF16A34A),fontWeight=FontWeight.SemiBold,maxLines=1,overflow=TextOverflow.Ellipsis)
@@ -454,13 +489,35 @@ fun shareExportFile(ctx:Context,fileName:String,mime:String,content:String,title
                     Spacer(Modifier.width(8.dp))
                     Text(if(hidden)"◉" else "◎",fontSize=16.sp,color=txtBody,modifier=Modifier.clickable{hidden=!hidden})
                 }
-                Row(verticalAlignment=Alignment.CenterVertically){Text("EID ${r.eid.ifBlank{fakeEidForCard(r)}}",fontSize=10.sp,color=txtSecondary,maxLines=1,overflow=TextOverflow.Ellipsis,modifier=Modifier.weight(1f)); Text(signalIcon(r.signalStatus)+" "+r.signalStatus,fontSize=10.sp,color=Color(0xFF16A34A),maxLines=1)}
+                Row(verticalAlignment=Alignment.CenterVertically){Text("EID ${r.eid.ifBlank{fakeEidForCard(r)}}",fontSize=10.sp,color=if(dark) Color(0xFFB0B8C4) else txtSecondary,maxLines=1,overflow=TextOverflow.Ellipsis,modifier=Modifier.weight(1f)); Text(signalIcon(r.signalStatus)+" "+r.signalStatus,fontSize=10.sp,color=Color(0xFF16A34A),maxLines=1)}
                 Box(Modifier.fillMaxWidth(.80f).height(4.dp).clip(RoundedCornerShape(2.dp)).background(Color(0xFFE5E7EB))){Box(Modifier.fillMaxWidth(progress).fillMaxHeight().background(Color(0xFF22C55E)))}
                 Spacer(Modifier.height(2.dp))
-                Row(horizontalArrangement=Arrangement.spacedBy(18.dp)){
-                    CardIconAction("keep",Color(0xFF8B5CF6)){keep=true}
-                    CardIconAction("traffic",Color(0xFF007AFF)){onTraffic(r)}
-                    CardIconAction("edit",Color(0xFFFF9500)){on编辑(r)}
+
+            }
+            if(showMenu){
+                val mEdit=L("编辑"); val mCopy=L("复制号码"); val mKeep=L("保号"); val mTraffic=L("刷流量"); val mSort="排序"; val mDel=L("删除")
+                Popup(alignment=Alignment.Center,onDismissRequest={showMenu=false}){
+                    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha=0.35f)).clickable{showMenu=false},contentAlignment=Alignment.Center){
+                        Card(shape=RoundedCornerShape(14.dp),colors=CardDefaults.cardColors(containerColor=Color.White),elevation=CardDefaults.cardElevation(12.dp),modifier=Modifier.widthIn(min=220.dp,max=280.dp)){
+                            Column(Modifier.padding(vertical=4.dp)){
+                                data class MenuItem(val label:String, val isDel:Boolean=false, val action:()->Unit)
+                                val items=listOf(
+                                    MenuItem(mEdit){showMenu=false;on编辑(r)},
+                                    MenuItem(mCopy){showMenu=false;clipboardManager.setText(AnnotatedString(r.number))},
+                                    MenuItem(mKeep){showMenu=false;keep=true},
+                                    MenuItem(mTraffic){showMenu=false;onTraffic(r)},
+                                    MenuItem(mSort){showMenu=false;onStartSort()},
+                                    MenuItem(mDel,isDel=true){showMenu=false;del=true},
+                                )
+                                items.forEachIndexed{idx,item->
+                                    Box(Modifier.fillMaxWidth().clickable{item.action()}.padding(horizontal=20.dp,vertical=13.dp)){
+                                        Text(item.label,fontSize=15.sp,fontWeight=FontWeight.Normal,color=if(item.isDel) Color(0xFFFF3B30) else Color(0xFF111827))
+                                    }
+                                    if(idx<items.size-1) Box(Modifier.padding(horizontal=20.dp).fillMaxWidth().height(0.5.dp).background(Color(0xFFE5E7EB)))
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -609,7 +666,8 @@ fun countryTheme(code:String,name:String):List<Color>{
     }
 }
 
-@Composable fun FlagArtPanel(r:PhoneNumberRecord,m:Modifier){
+
+@Composable fun FlagArtPanel(r:PhoneNumberRecord,m:Modifier,bankCardStyle:Boolean=false){
     val ctx = LocalContext.current
     val colors=countryTheme(r.countryCode,r.countryName)
     val iso = Countries.list.firstOrNull{it.code==r.countryCode && it.name==r.countryName}?.iso
@@ -620,8 +678,10 @@ fun countryTheme(code:String,name:String):List<Color>{
             r.countryName.contains("澳门") -> "MO"
             else -> ""
         }
-    val assetPath = if(iso.isBlank()) "" else "flag_backgrounds/${iso.lowercase()}.png"
-    val flagBitmap = rememberAssetBitmap(assetPath)
+    val preferredAsset = cardBackgroundPath(r, iso, bankCardStyle)
+    val assetJpg = if(iso.isBlank()) "" else "flag_backgrounds/${iso.lowercase()}.jpg"
+    val assetPng = if(iso.isBlank()) "" else "flag_backgrounds/${iso.lowercase()}.png"
+    val flagBitmap = rememberAssetBitmap(preferredAsset, bankCardStyle) ?: rememberAssetBitmap(assetJpg, bankCardStyle) ?: rememberAssetBitmap(assetPng, bankCardStyle)
     Box(m.background(Brush.linearGradient(colors)),contentAlignment=Alignment.Center){
         if(flagBitmap != null){
             Image(bitmap=flagBitmap,contentDescription=r.countryName,contentScale=ContentScale.FillBounds,modifier=Modifier.fillMaxSize().graphicsLayer(alpha=.96f))
@@ -657,10 +717,10 @@ object AssetBitmapCache {
 }
 
 @Composable
-fun rememberAssetBitmap(path:String): ImageBitmap? {
+fun rememberAssetBitmap(path:String, extraKey:Any? = null): ImageBitmap? {
     val ctx = LocalContext.current
     // 命中缓存直接同步返回，避免闪烁；未命中则后台线程解码，主线程不阻塞
-    return produceState<ImageBitmap?>(initialValue = AssetBitmapCache.cached(path), key1 = path) {
+    return produceState<ImageBitmap?>(initialValue = AssetBitmapCache.cached(path), key1 = path, key2 = extraKey) {
         if(path.isBlank()) { value = null; return@produceState }
         AssetBitmapCache.cached(path)?.let { value = it; return@produceState }
         value = withContext(Dispatchers.IO) { AssetBitmapCache.decode(ctx, path) }
@@ -1138,26 +1198,57 @@ object OperatorLogoAssets {
     }else Box(Modifier.fillMaxSize().background(if(settings.dark) Color(0xFF0B0F17) else Color(0xFFF4F5F7)))
 }
 
-@Composable fun Home(ctx:Context,records:List<PhoneNumberRecord>,settings:App设置,search:String,filter:String,sortMode:String,on筛选:(String)->Unit,on排序:()->Unit,onAdd:()->Unit,on编辑:(PhoneNumberRecord)->Unit,onDel:(PhoneNumberRecord)->Unit,onDial:(PhoneNumberRecord)->Unit,onTraffic:(PhoneNumberRecord)->Unit,onKeep:(PhoneNumberRecord,Int)->Unit){
+@Composable fun Home(ctx:Context,records:List<PhoneNumberRecord>,settings:App设置,search:String,filter:String,sortMode:String,on筛选:(String)->Unit,on排序:()->Unit,onAdd:()->Unit,on编辑:(PhoneNumberRecord)->Unit,onDel:(PhoneNumberRecord)->Unit,onDial:(PhoneNumberRecord)->Unit,onTraffic:(PhoneNumberRecord)->Unit,onKeep:(PhoneNumberRecord,Int)->Unit,onReorder:(List<String>)->Unit={}){
     val today=LocalDate.now()
     fun daysOf(r:PhoneNumberRecord)=runCatching{LocalDate.parse(r.expireDate).toEpochDay()-today.toEpochDay()}.getOrNull()
     val q=search.trim().lowercase()
+    var sorting by remember{ mutableStateOf(false) }
+    var orderedIds by remember(records){ mutableStateOf(records.sortedBy{ if(it.sortOrder>0) it.sortOrder else Int.MAX_VALUE }.map{it.id}) }
     val filtered=records.filter{ r->
         val d=daysOf(r)
         val ok=when(filter){"正常"->d!=null && d>settings.remind天;"即将到期"->d!=null && d in 0..settings.remind天;"已过期"->d!=null && d<0;else->true}
         ok && (q.isEmpty() || (r.number+r.operator+r.countryName+r.countryCode+r.note).lowercase().contains(q))
     }
-    val shown=if(sortMode=="到期远") filtered.sortedByDescending{ daysOf(it) ?: Long.MIN_VALUE } else filtered.sortedBy{ daysOf(it) ?: Long.MAX_VALUE }
+    val customSorted=filtered.sortedWith(compareBy<PhoneNumberRecord>{ val i=orderedIds.indexOf(it.id); if(i>=0) i else Int.MAX_VALUE }.thenBy{ if(it.sortOrder>0) it.sortOrder else Int.MAX_VALUE })
+    val shown=if(sorting) customSorted else when(sortMode){"到期远"->filtered.sortedByDescending{ daysOf(it) ?: Long.MIN_VALUE };"到期近"->filtered.sortedBy{ daysOf(it) ?: Long.MAX_VALUE };else->customSorted}
+    val lazyListState = rememberLazyListState()
+    val reorderableLazyListState = rememberReorderableLazyListState(lazyListState) { from, to ->
+        if(!sorting) return@rememberReorderableLazyListState
+        val visible=customSorted.map{it.id}.toMutableList()
+        val fromIndex=(from.index-1).coerceIn(0, visible.lastIndex)
+        val toIndex=(to.index-1).coerceIn(0, visible.lastIndex)
+        if(fromIndex==toIndex) return@rememberReorderableLazyListState
+        visible.add(toIndex, visible.removeAt(fromIndex))
+        val rest=orderedIds.filterNot{visible.contains(it)}
+        orderedIds=visible+rest
+    }
     Box(Modifier.fillMaxSize()){
         AppBackground(settings)
-        LazyColumn(Modifier.fillMaxSize().padding(horizontal=22.dp),verticalArrangement=Arrangement.spacedBy(9.dp)){
-            item{ FilterToolRow(filter,sortMode,on筛选,on排序,shown.size) }
+        LazyColumn(state=lazyListState,modifier=Modifier.fillMaxSize().padding(horizontal=22.dp),verticalArrangement=Arrangement.spacedBy(9.dp)){
+            item{
+                if(sorting){
+                    Row(Modifier.fillMaxWidth().padding(top=4.dp,bottom=2.dp),verticalAlignment=Alignment.CenterVertically){
+                        Text("排序中",fontSize=15.sp,fontWeight=FontWeight.SemiBold,color=dk(Color(0xFFE5E5E7),Color(0xFF111827)),modifier=Modifier.weight(1f))
+                        Text("完成",fontSize=15.sp,fontWeight=FontWeight.SemiBold,color=Color(0xFF007AFF),modifier=Modifier.clickable{ sorting=false; onReorder(orderedIds) }.padding(horizontal=8.dp,vertical=6.dp))
+                    }
+                }else FilterToolRow(filter,sortMode,on筛选,on排序,shown.size)
+            }
             if(shown.isEmpty()) item{ Box(Modifier.fillMaxWidth().height(260.dp),contentAlignment=Alignment.Center){ Column(horizontalAlignment=Alignment.CenterHorizontally){Text(L("暂无号码"),fontSize=18.sp,fontWeight=FontWeight.SemiBold);Text(L("点击右下角添加号码"),fontSize=13.sp,color=Color(0xFF8E8E93))} } }
-            else items(shown,key={it.id}){ r-> CompactSimCard(r,on编辑,onDel,onTraffic,onKeep,daysOf(r),settings.remind天,settings.showFlag,settings.dark) }
+            else items(shown,key={it.id}){ r->
+                if(sorting){
+                    ReorderableItem(reorderableLazyListState, key=r.id) { isDragging ->
+                        CompactSimCard(r,on编辑,onDel,onTraffic,onKeep,daysOf(r),settings.remind天,settings.showFlag,settings.dark,settings.bankCardStyle,true,{},Modifier.longPressDraggableHandle(),isDragging)
+                    }
+                }else{
+                    CompactSimCard(r,on编辑,onDel,onTraffic,onKeep,daysOf(r),settings.remind天,settings.showFlag,settings.dark,settings.bankCardStyle,false,{ sorting=true; orderedIds=records.sortedBy{ if(it.sortOrder>0) it.sortOrder else Int.MAX_VALUE }.map{it.id} })
+                }
+            }
             item{ Spacer(Modifier.height(90.dp)) }
         }
-        Box(Modifier.align(Alignment.BottomEnd).padding(end=20.dp,bottom=86.dp).size(56.dp)){
-            FloatingActionButton(onClick=onAdd,containerColor=Color(0xFF3B82F6),contentColor=Color.White,shape=RoundedCornerShape(20.dp),modifier=Modifier.fillMaxSize()){Text("＋",fontSize=27.sp,fontWeight=FontWeight.Medium)}
+        if(!sorting){
+            Box(Modifier.align(Alignment.BottomEnd).padding(end=20.dp,bottom=86.dp).size(56.dp)){
+                FloatingActionButton(onClick=onAdd,containerColor=Color(0xFF3B82F6),contentColor=Color.White,shape=RoundedCornerShape(20.dp),modifier=Modifier.fillMaxSize()){Text("＋",fontSize=27.sp,fontWeight=FontWeight.Medium)}
+            }
         }
     }
 }
@@ -1301,10 +1392,12 @@ object OperatorLogoAssets {
 @Composable fun KeepChoice(text:String,selected:Boolean,onClick:()->Unit){ Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(if(selected) dk(Color(0xFF1C2333),Color(0xFFEAF3FF)) else dk(Color(0xFF1C1C1E),Color.White)).clickable{onClick()}.padding(14.dp),verticalAlignment=Alignment.CenterVertically){Text(if(selected)"●" else "○",color=Color(0xFF007AFF));Spacer(Modifier.width(10.dp));Text(text,fontSize=16.sp,fontWeight=if(selected)FontWeight.Bold else FontWeight.Normal)} }
 
 
-@Composable fun ToolsPage(ctx:Context,settings:App设置,records:List<PhoneNumberRecord>,onTraffic:(PhoneNumberRecord)->Unit,onDial:(PhoneNumberRecord)->Unit,onExportJson:()->Unit,onExportCsv:()->Unit,onImportText:(String)->Unit){
+@Composable fun ToolsPage(ctx:Context,settings:App设置,records:List<PhoneNumberRecord>,onTraffic:(PhoneNumberRecord)->Unit,onDial:(PhoneNumberRecord)->Unit,onExportJson:()->Unit,onExportCsv:()->Unit,onImportText:(String)->Unit,onImportSimHub:(List<PhoneNumberRecord>) ->Unit={_->}){
     var pickTraffic by remember{ mutableStateOf(false) }
     var pickDial by remember{ mutableStateOf(false) }
     var importDlg by remember{ mutableStateOf(false) }
+    var exportSimHub by remember{ mutableStateOf(false) }
+    var importSimHub by remember{ mutableStateOf(false) }
     var importText by remember{ mutableStateOf("") }
     Box(Modifier.fillMaxSize()){
         AppBackground(settings)
@@ -1316,6 +1409,12 @@ object OperatorLogoAssets {
                     ToolRow("export_json",L("导出 JSON"),L("生成完整 JSON 备份文本")){ onExportJson() }
                     ToolRow("export_csv",L("导出 CSV"),L("生成 CSV 表格文本")){ onExportCsv() }
                     ToolRow("import",L("导入数据"),L("粘贴 JSON 或 CSV 恢复号码列表")){ importDlg=true }
+            var exportSimHub by remember{ mutableStateOf(false) }
+            var importSimHub by remember{ mutableStateOf(false) }
+            ToolRow("export_json",L("导出 SimHub"),L("导出为 SimHub JSON 兼容格式")){ exportSimHub=true }
+            ToolRow("import",L("导入 SimHub"),L("从 SimHub JSON 文件导入号码")){ importSimHub=true }
+                    ToolRow("export_json",L("导出 SimHub"),L("导出为 SimHub JSON 兼容格式")){ exportSimHub=true }
+                    ToolRow("import",L("导入 SimHub"),L("从 SimHub JSON 文件导入号码")){ importSimHub=true }
                 }
             }
         }
@@ -1323,6 +1422,28 @@ object OperatorLogoAssets {
     if(pickTraffic) NumberPickerDialog(L("选择刷流量号码"),records,{pickTraffic=false}){ pickTraffic=false; onTraffic(it) }
     if(pickDial) NumberPickerDialog(L("选择拨号号码"),records,{pickDial=false}){ pickDial=false; onDial(it) }
     if(importDlg) IOSImportDialog(importText,{importText=it},{importDlg=false},{onImportText(importText);importDlg=false},ctx)
+    if(exportSimHub){
+        val json = com.sansim.app.util.SimHubCompat.exportToJson(records)
+        AlertDialog(onDismissRequest={exportSimHub=false},
+            title={Text(L("导出 SimHub JSON"))},
+            text={Text(L("已生成")+" ${records.size} "+L("个号码的 SimHub 兼容 JSON"))},
+            confirmButton={
+                Row{
+                    val exportTitle=L("导出 SimHub"); Button({shareExportFile(ctx,"simj-simhub-export.json","application/json",json,exportTitle)},colors=ButtonDefaults.buttonColors(containerColor=Color(0xFF007AFF))){Text(L("分享"))}
+                    Spacer(Modifier.width(8.dp))
+                    Button({exportSimHub=false},colors=ButtonDefaults.buttonColors(containerColor=Color(0xFF8E8E93))){Text(L("关闭"))}
+                }
+            })
+    }
+    val simHubImportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()){ uri->
+        if(uri!=null){
+            val imported = com.sansim.app.util.SimHubCompat.importFromJson(ctx,uri)
+            if(imported.isNotEmpty()){
+                onImportSimHub(imported)
+            }
+        }
+    }
+    LaunchedEffect(importSimHub){ if(importSimHub){ simHubImportLauncher.launch("application/json"); importSimHub=false } }
 }
 
 @Composable fun ToolRow(iconType:String,title:String,sub:String,onClick:()->Unit){
@@ -1446,7 +1567,7 @@ object OperatorLogoAssets {
                         Text(r.operator.ifBlank{r.countryName},fontSize=18.sp,fontWeight=FontWeight.Bold,color=dk(Color(0xFFE5E5E7),Color(0xFF111827)),maxLines=1,overflow=TextOverflow.Ellipsis,modifier=Modifier.weight(1f,false))
                         if(longTerm){ Spacer(Modifier.width(6.dp)); Text(L("长期号码"),fontSize=11.sp,color=Color.White,fontWeight=FontWeight.Bold,modifier=Modifier.clip(RoundedCornerShape(8.dp)).background(Color(0xFF007AFF)).padding(horizontal=6.dp,vertical=2.dp)) }
                     }
-                    Row(verticalAlignment=Alignment.CenterVertically){Text(if(r.note.isBlank()) L("预付费") else r.note,fontSize=12.sp,color=Color(0xFF6B7280),maxLines=1,overflow=TextOverflow.Ellipsis); Spacer(Modifier.width(7.dp)); Text(if(days==null) "无到期日" else if(days<0) "❌ "+expireText(LocalAppLanguage.current,days) else "✅ ${r.expireDate} · "+expireText(LocalAppLanguage.current,days),fontSize=13.sp,color=if(days!=null&&days<0) Color(0xFFFF3B30) else Color(0xFF34C759),maxLines=1,overflow=TextOverflow.Ellipsis)}
+                    Row(verticalAlignment=Alignment.CenterVertically){Text(planLine(r).ifBlank{ if(r.note.isBlank()) L("预付费") else r.note },fontSize=12.sp,color=Color(0xFF6B7280),maxLines=1,overflow=TextOverflow.Ellipsis); Spacer(Modifier.width(7.dp)); Text(if(days==null) "无到期日" else if(days<0) "❌ "+expireText(LocalAppLanguage.current,days) else "✅ ${r.expireDate} · "+expireText(LocalAppLanguage.current,days),fontSize=13.sp,color=if(days!=null&&days<0) Color(0xFFFF3B30) else Color(0xFF34C759),maxLines=1,overflow=TextOverflow.Ellipsis)}
                 }
             }
             LinearProgressIndicator(progress={progress},modifier=Modifier.fillMaxWidth().height(5.dp).clip(RoundedCornerShape(5.dp)),color=Color(0xFF34C759),trackColor=dk(Color(0xFF2C2C2E),Color(0xFFE9EDF3)))
@@ -1473,6 +1594,130 @@ object OperatorLogoAssets {
 fun maskNumber(n:String):String{ val ds=n.filter{it.isDigit()}; return if(ds.length<=4) n else ds.take(4)+" •••• "+ds.takeLast(4) }
 fun fakeEidForCard(r:PhoneNumberRecord):String{ val seed=(r.id+r.number).hashCode().toString().filter{it.isDigit()}.padEnd(24,'0').take(24); return "89044000 ${seed.chunked(8).joinToString(" ")}" }
 
+fun cardTypeLabel(type:String):String = when(type){
+    "monthly" -> "月租卡"
+    "postpaid" -> "后付费"
+    "data" -> "流量卡"
+    "iot" -> "物联卡"
+    "keep" -> "保号卡"
+    "other" -> "自定义"
+    else -> "预付费"
+}
+fun paymentCycleText(r:PhoneNumberRecord):String{
+    if(r.cyclePaymentMinorUnits<=0 || r.currencyCode.isBlank()) return ""
+    val major=r.cyclePaymentMinorUnits/100
+    val minor=r.cyclePaymentMinorUnits%100
+    val amount=if(minor==0) major.toString() else "${major}.${String.format("%02d",minor)}"
+    val unit=when(r.cycleDays){7->"/周";30->"/月";90->"/季";365->"/年";else->"/${r.cycleDays}天"}
+    return "$amount ${r.currencyCode}$unit"
+}
+fun planLine(r:PhoneNumberRecord):String = listOf(cardTypeLabel(r.cardType), paymentCycleText(r).ifBlank{null}).filterNotNull().joinToString(" · ")
+fun bankCardSemanticIndex(r:PhoneNumberRecord):Int{
+    // Look up ISO code from dial code using Countries list
+    val iso = Countries.list.firstOrNull { it.code == r.countryCode }?.iso ?: ""
+    val bankCardIsoMap = mapOf(
+        "AE" to 176,
+        "AL" to 268,
+        "AR" to 24,
+        "AT" to 165,
+        "AU" to 234,
+        "BA" to 232,
+        "BD" to 111,
+        "BE" to 254,
+        "BG" to 139,
+        "BN" to 94,
+        "CA" to 34,
+        "CH" to 188,
+        "CL" to 83,
+        "CN" to 84,
+        "CO" to 183,
+        "CZ" to 206,
+        "DE" to 260,
+        "DK" to 19,
+        "EE" to 61,
+        "EG" to 122,
+        "ES" to 201,
+        "FI" to 28,
+        "FR" to 124,
+        "GB" to 204,
+        "GR" to 107,
+        "HK" to 134,
+        "HR" to 180,
+        "HU" to 58,
+        "ID" to 167,
+        "IE" to 87,
+        "IL" to 213,
+        "IN" to 82,
+        "IS" to 214,
+        "IT" to 195,
+        "JO" to 229,
+        "JP" to 144,
+        "KE" to 123,
+        "KH" to 216,
+        "KP" to 160,
+        "KR" to 15,
+        "KW" to 212,
+        "KZ" to 60,
+        "LA" to 226,
+        "LK" to 220,
+        "LT" to 265,
+        "LV" to 189,
+        "MA" to 269,
+        "ME" to 37,
+        "MM" to 65,
+        "MO" to 174,
+        "MV" to 238,
+        "MX" to 178,
+        "MY" to 137,
+        "NG" to 64,
+        "NL" to 10,
+        "NP" to 244,
+        "NZ" to 262,
+        "OM" to 105,
+        "PE" to 225,
+        "PH" to 168,
+        "PK" to 115,
+        "PL" to 228,
+        "PT" to 6,
+        "QA" to 68,
+        "RO" to 184,
+        "RS" to 27,
+        "RU" to 221,
+        "SA" to 191,
+        "SE" to 109,
+        "SG" to 43,
+        "SI" to 66,
+        "SK" to 203,
+        "TH" to 223,
+        "TR" to 209,
+        "UA" to 222,
+        "US" to 38,
+        "VN" to 257,
+        "ZA" to 245,
+    )
+    return bankCardIsoMap[iso] ?: run {
+        val allIndices = listOf(6, 10, 15, 19, 24, 27, 28, 34, 37, 38, 43, 58, 60, 61, 64, 65, 66, 68, 82, 83, 84, 87, 94, 105, 107, 109, 111, 115, 122, 123, 124, 134, 137, 139, 144, 160, 165, 167, 168, 174, 176, 178, 180, 183, 184, 188, 189, 191, 195, 201, 203, 204, 206, 209, 212, 213, 214, 216, 220, 221, 222, 223, 225, 226, 228, 229, 232, 234, 238, 244, 245, 254, 257, 260, 262, 265, 268, 269)
+        val raw=(r.id+r.number+r.countryCode).hashCode()
+        val safe=if(raw==Int.MIN_VALUE) 0 else kotlin.math.abs(raw)
+        allIndices[safe % allIndices.size]
+    }
+}
+fun cardBackgroundPath(r:PhoneNumberRecord, iso:String, bankCardStyle:Boolean=false):String{
+    val bg=r.cardBackgroundAssetName.trim()
+    if(bg.isNotBlank()){
+        return when {
+            bg.startsWith("bank_card_") -> "bank_card_backgrounds/$bg"
+            bg.endsWith("-lighttrail.jpg") -> "card_backgrounds/$bg"
+            else -> "flag_backgrounds/$bg"
+        }
+    }
+    if(bankCardStyle){
+        val idx=bankCardSemanticIndex(r)
+        return "bank_card_backgrounds/bank_card_${String.format("%03d",idx)}.jpg"
+    }
+    return if(iso.isBlank()) "" else "flag_backgrounds/${iso.lowercase()}.jpg"
+}
+
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable fun Full编辑Screen(init:PhoneNumberRecord,onDismiss:()->Unit,onSave:(PhoneNumberRecord)->Unit,onDelete:(PhoneNumberRecord)->Unit={}){
@@ -1482,87 +1727,194 @@ fun fakeEidForCard(r:PhoneNumberRecord):String{ val seed=(r.id+r.number).hashCod
     var qrText by remember { mutableStateOf("") }
     var qrDlg by remember { mutableStateOf(false) }
     var qrInput by remember { mutableStateOf("") }
+    var showDel by remember { mutableStateOf(false) }
     val editLang = LocalAppLanguage.current
     val albumLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
         if(uri!=null) {
             qrText = tr(editLang,"已选择相册图片：")+"${uri}"
-            r = r.copy(note = (r.note.ifBlank { tr(editLang,"预付费 / 保号套餐") }) + "\n"+tr(editLang,"二维码图片：")+"${uri}")
         }
     }
+    // Cycle payment display
+    val paymentDisplay = if(r.cyclePaymentMinorUnits > 0 && r.currencyCode.isNotBlank()) {
+        val major = r.cyclePaymentMinorUnits / 100
+        val minor = r.cyclePaymentMinorUnits % 100
+        "${major}.${String.format("%02d",minor)} ${r.currencyCode}"
+    } else ""
+
     Box(Modifier.fillMaxSize().background(dk(Color(0xFF0B0F17),Color(0xFFF2F3F7)))){
         Column(Modifier.fillMaxSize()){
             val editStatusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+            // Header: 关闭 / 编辑 eSIM / 完成
             Row(Modifier.fillMaxWidth().padding(start=18.dp,end=18.dp,top=editStatusBarTop+8.dp,bottom=12.dp),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically){
-                TextButton(onClick=onDismiss,modifier=Modifier.height(36.dp).clip(RoundedCornerShape(12.dp)).background(dk(Color(0xFF2C2C2E).copy(alpha=.90f),Color.White.copy(alpha=.90f))).border(.7.dp,dk(Color(0xFF38383A).copy(alpha=.75f),Color.White.copy(alpha=.75f)),RoundedCornerShape(12.dp)),contentPadding=PaddingValues(horizontal=12.dp,vertical=0.dp)){Text(L("取消"),color=Color(0xFF007AFF),fontWeight=FontWeight.SemiBold)}
+                TextButton(onClick=onDismiss,modifier=Modifier.height(36.dp).clip(RoundedCornerShape(12.dp)).background(dk(Color(0xFF2C2C2E).copy(alpha=.90f),Color.White.copy(alpha=.90f))).border(.7.dp,dk(Color(0xFF38383A).copy(alpha=.75f),Color.White.copy(alpha=.75f)),RoundedCornerShape(12.dp)),contentPadding=PaddingValues(horizontal=12.dp,vertical=0.dp)){Text(L("关闭"),color=Color(0xFF007AFF),fontWeight=FontWeight.SemiBold)}
                 Text(if(init.number.isBlank()) L("新增 eSIM") else L("编辑 eSIM"),fontSize=19.sp,fontWeight=FontWeight.Bold,color=dk(Color(0xFFE5E5E7),Color(0xFF111827)))
                 TextButton(onClick={onSave(r)},modifier=Modifier.height(36.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFF007AFF)),contentPadding=PaddingValues(horizontal=14.dp,vertical=0.dp)){Text(L("完成"),fontWeight=FontWeight.Bold,color=Color.White)}
             }
             LazyColumn(Modifier.fillMaxSize().padding(horizontal=18.dp),verticalArrangement=Arrangement.spacedBy(14.dp)){
+
+                // ── 运营商 ──
                 item{
-                    SettingsSection(L("运营商与国家")){
-                        IOSValueRow(L("国家/地区"),"${r.flag} ${r.countryName} ${r.countryCode}"){ countryDlg=true }
+                    SettingsSection(L("运营商")){
+                        val currentIso = remember(r.countryCode, r.countryName){ Countries.list.firstOrNull{it.code==r.countryCode && it.name==r.countryName}?.iso ?: Countries.list.firstOrNull{it.code==r.countryCode}?.iso ?: r.countryName }
+                        Row(verticalAlignment=Alignment.CenterVertically){
+                            OperatorLogo44(r.operator.ifBlank{r.countryName}, currentIso)
+                            Spacer(Modifier.width(10.dp))
+                            Column{
+                                Text(r.operator.ifBlank{r.countryName},fontSize=17.sp,fontWeight=FontWeight.SemiBold,color=dk(Color(0xFFE5E5E7),Color(0xFF111827)))
+                                Text(L("卡片将优先显示这个 App 图标"),fontSize=11.sp,color=Color(0xFF8A94A6))
+                            }
+                        }
+                        IOSDividerLine()
+                        IOSValueRow(L("更换运营商预设"),L("也可以继续手动输入")){ countryDlg=true }
                         IOSDividerLine()
                         IOSField(L("运营商名称"),r.operator,{r=r.copy(operator=it)},L("如 AIS / Vodafone / 中国移动"))
-                        val currentIso = remember(r.countryCode, r.countryName){ Countries.list.firstOrNull{it.code==r.countryCode && it.name==r.countryName}?.iso ?: Countries.list.firstOrNull{it.code==r.countryCode}?.iso ?: r.countryName }
                         val detectedOperator = remember(r.number, currentIso){ guessOperator(r.number,currentIso) }
-                        val selectedOperator = r.operator.ifBlank { detectedOperator }
-                        Text(L("留空时会按号码和国家自动识别。"),fontSize=11.sp,color=Color(0xFF8A94A6))
-                        Text(L("当前识别")+"：${detectedOperator}",fontSize=11.sp,color=Color(0xFF8A94A6))
-                        Text(L("当前选择")+"：${selectedOperator}",fontSize=11.sp,color=Color(0xFF007AFF),fontWeight=FontWeight.SemiBold)
+                        if(detectedOperator.isNotBlank()){
+                            Text(L("当前识别")+": "+detectedOperator,fontSize=11.sp,color=Color(0xFF8A94A6))
+                        }
                         val suggestions = remember(currentIso){ OperatorDatabase.byCountry(currentIso).take(8) }
                         if(suggestions.isNotEmpty()){
                             Text(L("推荐运营商"),fontSize=13.sp,fontWeight=FontWeight.SemiBold,color=Color(0xFF6B7280),modifier=Modifier.padding(top=6.dp))
                             FlowRow(horizontalArrangement=Arrangement.spacedBy(10.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
                                 suggestions.forEach{ op ->
-                                    val active = selectedOperator.equals(op.carrierName,true)
+                                    val active = r.operator.equals(op.carrierName,true)
                                     IOSChip(op.carrierName,active){ r=r.copy(operator=op.carrierName) }
                                 }
                             }
                         }
                     }
                 }
+
+                // ── 套餐信息 ──
                 item{
-                    SettingsSection(L("号码与套餐")){
+                    SettingsSection(L("套餐信息")){
+                        Text("卡类型",fontSize=13.sp,color=Color(0xFF8A94A6),modifier=Modifier.padding(start=2.dp))
+                        FlowRow(horizontalArrangement=Arrangement.spacedBy(7.dp),verticalArrangement=Arrangement.spacedBy(7.dp)){
+                            listOf("prepaid" to "预付费", "monthly" to "月租卡", "postpaid" to "后付费", "data" to "流量卡", "iot" to "物联卡", "keep" to "保号卡", "other" to "自定义").forEach{ item ->
+                                IOSChip(item.second,r.cardType==item.first){ r=r.copy(cardType=item.first) }
+                            }
+                        }
+                        IOSDividerLine()
+                        IOSField(L("套餐周期（天）"),r.cycleDays.toString(),{v-> val d=v.filter{it.isDigit()}.toIntOrNull()?:0; r=r.copy(cycleDays=d)},L(""))
+                        IOSDividerLine()
+                        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(7.dp)){
+                            listOf(7,15,30).forEach{ d-> IOSChip(cycleText(editLang,d),r.cycleDays==d,Modifier.weight(1f)){ r=r.copy(cycleDays=d,expireDate=runCatching{LocalDate.parse(r.startDate).plusDays(d.toLong()).toString()}.getOrElse{LocalDate.now().plusDays(d.toLong()).toString()}) } }
+                        }
+                        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(7.dp)){
+                            listOf(70,90,180,365).forEach{ d-> IOSChip(cycleText(editLang,d),r.cycleDays==d,Modifier.weight(1f)){ r=r.copy(cycleDays=d,expireDate=runCatching{LocalDate.parse(r.startDate).plusDays(d.toLong()).toString()}.getOrElse{LocalDate.now().plusDays(d.toLong()).toString()}) } }
+                        }
+                        IOSDividerLine()
+                        IOSField(L("每周期付款"),if(r.cyclePaymentMinorUnits>0) (r.cyclePaymentMinorUnits/100).toString() else "",{v-> val amt=v.filter{it.isDigit()}.toIntOrNull()?:0; r=r.copy(cyclePaymentMinorUnits=amt*100)},L("6"))
+                        IOSDividerLine()
+                        IOSField(L("货币代码"),r.currencyCode,{r=r.copy(currencyCode=it.uppercase())},L("HKD / CNY / USD"))
+                    }
+                }
+
+                // ── 电话号码 ──
+                item{
+                    SettingsSection(L("电话号码")){
                         IOSField(L("手机号码"),r.number,{r=r.copy(number=it.filter{c->c.isDigit()})},L("输入手机号码"))
-                        IOSDividerLine()
-                        IOSField(L("套餐余额"),r.balance,{r=r.copy(balance=it)},L("如 1 RMB / 4.50 USD / 2GB"))
-                        IOSDividerLine()
-                        IOSField(L("套餐备注"),r.note,{r=r.copy(note=it)},L("预付费 / 资费 / 套餐备注"),singleLine=false,minLines=2)
-                        IOSDividerLine()
-                        IOSField(L("信号状态"),r.signalStatus,{r=r.copy(signalStatus=it)},L("在线 / 离线 / 漫游 / 无服务"))
+                        if(r.number.isNotBlank()){
+                            IOSDividerLine()
+                            Text("${r.countryCode} · ${r.countryName}",fontSize=13.sp,color=Color(0xFF8A94A6))
+                        }
                     }
                 }
+
+                // ── 国家/地区 ──
                 item{
-                    SettingsSection(L("日期与周期")){
-                        Text(L("开始日期"),fontSize=12.sp,color=Color(0xFF8A94A6)); DateOnlyEditor(r.startDate){r=r.copy(startDate=it)}
-                        IOSDividerLine()
-                        Text(L("到期日期"),fontSize=12.sp,color=Color(0xFF8A94A6)); DateOnlyEditor(r.expireDate){r=r.copy(expireDate=it)}
-                        IOSDividerLine()
-                        Text(L("套餐周期"),fontSize=12.sp,color=Color(0xFF8A94A6))
-                        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(7.dp)){ listOf(7,15,30).forEach{ d-> IOSChip(cycleText(LocalAppLanguage.current,d),r.cycleDays==d,Modifier.weight(1f)){ r=r.copy(cycleDays=d,expireDate=runCatching{LocalDate.parse(r.startDate).plusDays(d.toLong()).toString()}.getOrElse{LocalDate.now().plusDays(d.toLong()).toString()}) } } }
-                        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(7.dp)){ listOf(90,180,365).forEach{ d-> IOSChip(cycleText(LocalAppLanguage.current,d),r.cycleDays==d,Modifier.weight(1f)){ r=r.copy(cycleDays=d,expireDate=runCatching{LocalDate.parse(r.startDate).plusDays(d.toLong()).toString()}.getOrElse{LocalDate.now().plusDays(d.toLong()).toString()}) } } }
-                        IOSDividerLine()
-                        IOSSwitchRow(L("长期号码"),r.longTerm){r=r.copy(longTerm=it)}
+                    SettingsSection(L("国家/地区")){
+                        IOSValueRow(L("国家/地区"),"${r.flag} ${r.countryName} ${r.countryCode}"){ countryDlg=true }
+                        Text(L("支持搜索名称、代码或区号"),fontSize=11.sp,color=Color(0xFF8A94A6))
                     }
                 }
+
+                // ── 卡片背景 ──
+                item{
+                    SettingsSection("卡片背景"){
+                        com.sansim.app.ui.CardBackgroundPicker(r.cardBackgroundAssetName){ r=r.copy(cardBackgroundAssetName=it) }
+                    }
+                }
+
+                // ── 官网链接 ──
+                item{
+                    SettingsSection(L("官网链接")){
+                        IOSField(L("官网链接"),r.websiteURL,{r=r.copy(websiteURL=it)},L("例如：https://www.example.com"))
+                    }
+                }
+
+                // ── 当前余额 ──
+                item{
+                    SettingsSection(L("当前余额")){
+                        IOSField(L("余额"),r.balance,{r=r.copy(balance=it)},L("如 30.00 HKD / 100 CNY"))
+                    }
+                }
+
+                // ── 流水记录 ──
+                item{
+                    SettingsSection(L("流水记录")){
+                        IOSField(L("流水记录"),r.transactionNotes,{r=r.copy(transactionNotes=it)},L("在这里写充值、扣费或消费记录"),singleLine=false,minLines=3)
+                    }
+                }
+
+                // ── 自定义提示词 ──
+                item{
+                    SettingsSection(L("自定义提示词")){
+                        IOSField(L("自定义提示词"),r.customPrompt,{r=r.copy(customPrompt=it)},L("在这里写给自己的提醒或备注"),singleLine=false,minLines=3)
+                    }
+                }
+
+                // ── 标签 ──
+                item{
+                    SettingsSection(L("标签")){
+                        com.sansim.app.ui.TagSelector(r.tags){ r=r.copy(tags=it) }
+                    }
+                }
+
+                // ── eSIM 激活信息 ──
                 item{
                     SettingsSection(L("eSIM 激活信息")){
-                        IOSField(L("编辑 EID"),r.eid,{r=r.copy(eid=it)},L("输入 EID"))
-                        IOSDividerLine()
                         IOSField("SM-DP+",r.smdp,{r=r.copy(smdp=it)},L("服务器地址"))
                         IOSDividerLine()
                         IOSField(L("激活码"),r.activationCode,{r=r.copy(activationCode=it)},"Activation Code")
                         IOSDividerLine()
-                        Box(Modifier.fillMaxWidth().height(76.dp).clip(RoundedCornerShape(16.dp)).background(dk(Color(0xFF1C1C1E),Color(0xFFF4F6FA))).border(.7.dp,dk(Color(0xFF2C2C2E),Color(0xFFE5E7EB)),RoundedCornerShape(16.dp)).padding(12.dp)){
-                            Text(qrText.ifBlank { L("未填写激活信息")+"\n"+L("可扫描/粘贴二维码内容，或从相册选择二维码图片") },color=Color(0xFF6B7280),fontSize=13.sp,maxLines=3,overflow=TextOverflow.Ellipsis)
+                        IOSField(L("确认码（选填）"),"",{},L("Confirmation Code"))
+                        IOSDividerLine()
+                        Text(L("扫描二维码"),fontSize=14.sp,color=Color(0xFF007AFF),modifier=Modifier.clickable{qrDlg=true})
+                        Text(L("从相册读取二维码"),fontSize=14.sp,color=Color(0xFF007AFF),modifier=Modifier.clickable{albumLauncher.launch("image/*")})
+                        if(qrText.isNotBlank()){
+                            IOSDividerLine()
+                            Text("✅ "+L("激活信息已填写"),fontSize=13.sp,color=Color(0xFF34C759))
                         }
-                        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){
-                            IOSChip(L("扫描二维码"),false,Modifier.weight(1f)){ qrDlg=true }
-                            IOSChip(L("相册读取"),false,Modifier.weight(1f)){ albumLauncher.launch("image/*") }
-                        }
-                        Text(if(qrText.isBlank()) L("未填写激活信息") else "✅ "+L("激活信息已填写"),color=if(qrText.isBlank()) Color(0xFF8A94A6) else Color(0xFF34C759),fontSize=13.sp)
                     }
                 }
+
+                // ── EID 信息 ──
+                item{
+                    SettingsSection(L("EID 信息（选填）")){
+                        IOSField(L("EID"),r.eid,{r=r.copy(eid=it)},L("输入 32 位 EID（可选）"))
+                    }
+                }
+
+                // ── 到期时间 ──
+                item{
+                    SettingsSection(L("到期时间")){
+                        Text(L("套餐开始日期"),fontSize=12.sp,color=Color(0xFF8A94A6)); DateOnlyEditor(r.startDate.ifBlank{LocalDate.now().toString()}){r=r.copy(startDate=it)}
+                        IOSDividerLine()
+                        Text(L("套餐时长（从开始日期计算）"),fontSize=12.sp,color=Color(0xFF8A94A6))
+                        IOSDividerLine()
+                        IOSSwitchRow(L("长期保号"),r.longTerm){r=r.copy(longTerm=it)}
+                        if(!r.longTerm){
+                            IOSDividerLine()
+                            Text(L("精确到期日期"),fontSize=12.sp,color=Color(0xFF8A94A6)); DateOnlyEditor(r.expireDate){r=r.copy(expireDate=it)}
+                            if(r.startDate.isNotBlank()){
+                                Text("${L("开始")}: ${r.startDate} → ${L("到期")}: ${r.expireDate}",fontSize=11.sp,color=Color(0xFF8A94A6))
+                            }
+                        }
+                    }
+                }
+
+                // ── 记录信息 ──
                 item{
                     SettingsSection(L("记录信息")){
                         IOSInfoRow(L("创建时间"),r.createdAt.ifBlank{LocalDate.now().toString()})
@@ -1570,9 +1922,10 @@ fun fakeEidForCard(r:PhoneNumberRecord):String{ val seed=(r.id+r.number).hashCod
                         IOSInfoRow(L("激活时间"),r.activatedAt.ifBlank{L("未记录")})
                     }
                 }
-                item{ Spacer(Modifier.height(28.dp)) }
+
+                // ── 删除按钮 ──
+                item{ Spacer(Modifier.height(14.dp)) }
                 item{
-                    var showDel by remember{mutableStateOf(false)}
                     Button(onClick={showDel=true},modifier=Modifier.fillMaxWidth().height(50.dp),shape=RoundedCornerShape(14.dp),colors=ButtonDefaults.buttonColors(containerColor=Color(0xFFFF3B30)),contentPadding=PaddingValues(horizontal=16.dp)){
                         Text(L("删除"),fontSize=16.sp,fontWeight=FontWeight.SemiBold,color=Color.White)
                     }
@@ -1591,6 +1944,7 @@ fun fakeEidForCard(r:PhoneNumberRecord):String{ val seed=(r.id+r.number).hashCod
                         }
                     }
                 }
+                item{ Spacer(Modifier.height(80.dp)) }
             }
         }
     }
@@ -1598,13 +1952,12 @@ fun fakeEidForCard(r:PhoneNumberRecord):String{ val seed=(r.id+r.number).hashCod
         qrText=qrInput.ifBlank{tr(editLang,"已手动触发扫码入口")}
         if(qrInput.isNotBlank()){
             val parts=parseLpa(qrInput)
-            r=r.copy(smdp=parts.first.ifBlank{r.smdp},activationCode=parts.second.ifBlank{r.activationCode},note=(r.note.ifBlank{tr(editLang,"预付费 / 保号套餐")})+"\n"+tr(editLang,"二维码：")+qrInput)
+            r=r.copy(smdp=parts.first.ifBlank{r.smdp},activationCode=parts.second.ifBlank{r.activationCode})
         }
         qrDlg=false
     }
     if(countryDlg) CountryDialog({countryDlg=false}){c->r=r.copy(countryCode=c.code,countryName=c.name,flag=c.flag);countryDlg=false}
 }
-
 @Composable fun IOSDividerLine(){ Box(Modifier.fillMaxWidth().height(.7.dp).background(dk(Color(0xFF2C2C2E),Color(0xFFE5E7EB)))) }
 
 @Composable fun IOSInfoRow(title:String,value:String){
@@ -1767,6 +2120,10 @@ fun recordToJson(r:PhoneNumberRecord)=JSONObject()
     .put("balance",r.balance).put("eid",r.eid).put("smdp",r.smdp).put("activationCode",r.activationCode)
     .put("startDate",r.startDate).put("createdAt",r.createdAt).put("activatedAt",r.activatedAt)
     .put("longTerm",r.longTerm).put("cycleDays",r.cycleDays).put("signalStatus",r.signalStatus)
+    .put("tags",r.tags).put("transactionNotes",r.transactionNotes).put("customPrompt",r.customPrompt)
+    .put("websiteURL",r.websiteURL).put("cyclePaymentMinorUnits",r.cyclePaymentMinorUnits)
+    .put("currencyCode",r.currencyCode).put("cardBackgroundAssetName",r.cardBackgroundAssetName)
+    .put("cardColorHex",r.cardColorHex).put("cardType",r.cardType)
 
 fun cleanCloudApiKey(raw:String):String {
     val t=raw.trim()
@@ -1774,19 +2131,15 @@ fun cleanCloudApiKey(raw:String):String {
     val exact=Regex("[A-Za-z0-9_-]{24,80}").findAll(t).map{it.value}.filterNot{ it.equals("API",true) || it.equals("Key",true) }.toList()
     return (exact.lastOrNull() ?: t.lineSequence().map{it.trim()}.firstOrNull{it.isNotBlank()} ?: "").replace(Regex("[\r\n\t ]+"),"").trim()
 }
+fun isValidCloudApiKey(key:String):Boolean = Regex("^[A-Za-z0-9_-]{24,80}$").matches(cleanCloudApiKey(key))
 fun cleanCloudUrl(raw:String):String = raw.trim().trimEnd('/')
 
 fun cloudPayload(records:List<PhoneNumberRecord>,s:App设置):String{
-    val settings=JSONObject()
-        .put("remind天",s.remind天).put("remindDays",s.remind天)
-        .put("tgEnabled",s.tgEnabled).put("botToken",s.botToken).put("chatId",s.chatId)
-        .put("smtpEnabled",s.smtpEnabled).put("smtpHost",s.smtpHost).put("smtpPort",s.smtpPort)
-        .put("smtpUser",s.smtpUser).put("smtpPass",s.smtpPass).put("smtpFrom",s.smtpFrom).put("smtpTo",s.smtpTo)
-        .put("cloudTelegramEnabled",s.cloudTelegramEnabled).put("cloudEmailEnabled",s.cloudEmailEnabled)
+    val settings=settingsToJson(s).put("remindDays",s.remind天)
     val arr=JSONArray(); records.forEach{arr.put(recordToJson(it))}
     return JSONObject().put("settings",settings).put("records",arr).toString()
 }
-fun cloudPost(s:App设置,path:String,body:String,lang:String="简体中文",onResult:(Boolean,String)->Unit){
+fun cloudRequest(s:App设置,path:String,method:String="POST",body:String="{}",lang:String="简体中文",onResult:(Boolean,String)->Unit){
     val apiKey=cleanCloudApiKey(s.cloudApiKey)
     val cloudUrl=cleanCloudUrl(if(s.cloudUrl.isBlank()) "https://ccs.ziranaa.top:16670" else s.cloudUrl)
     if(cloudUrl.isBlank()){onResult(false,tr(lang,"云端地址未填写"));return}
@@ -1794,14 +2147,12 @@ fun cloudPost(s:App设置,path:String,body:String,lang:String="简体中文",onR
     if(needsAuth&&apiKey.isBlank()){onResult(false,tr(lang,"API Key 未填写"));return}
     thread{
         val res=runCatching{
-            val base=cloudUrl
-            val c=(URL(base+path).openConnection() as HttpURLConnection)
-            if(path.startsWith("/api/status")){
-                c.requestMethod="GET"; c.connectTimeout=12000; c.readTimeout=10000
-            }else{
-                c.requestMethod="POST"; c.connectTimeout=12000; c.readTimeout=20000; c.doOutput=true
+            val c=(URL(cloudUrl+path).openConnection() as HttpURLConnection)
+            c.requestMethod=method.uppercase(); c.connectTimeout=12000; c.readTimeout=20000
+            if(needsAuth) c.setRequestProperty("X-API-Key",apiKey)
+            if(c.requestMethod=="POST"){
+                c.doOutput=true
                 c.setRequestProperty("Content-Type","application/json; charset=utf-8")
-                if(needsAuth) c.setRequestProperty("X-API-Key",apiKey)
                 c.outputStream.use{it.write(body.toByteArray(Charsets.UTF_8))}
             }
             val respCode=c.responseCode
@@ -1809,21 +2160,228 @@ fun cloudPost(s:App设置,path:String,body:String,lang:String="简体中文",onR
             val respBody=stream?.bufferedReader(Charsets.UTF_8)?.readText() ?: ""
             if(respCode !in 200..299) "HTTP $respCode: $respBody" else respBody
         }.fold({it},{tr(lang,"失败")+": ${it.javaClass.simpleName}: ${it.message}"})
-        Handler(Looper.getMainLooper()).post{onResult(!res.startsWith(tr(lang,"失败")),res)}
+        Handler(Looper.getMainLooper()).post{onResult(!res.startsWith(tr(lang,"失败")) && !res.startsWith("HTTP "),res)}
     }
+}
+fun cloudPost(s:App设置,path:String,body:String,lang:String="简体中文",onResult:(Boolean,String)->Unit)=cloudRequest(s,path,"POST",body,lang,onResult)
+fun cloudGet(s:App设置,path:String,lang:String="简体中文",onResult:(Boolean,String)->Unit)=cloudRequest(s,path,"GET","{}",lang,onResult)
+
+fun summarizeCloudCheckResponse(text:String):String{
+    return runCatching{
+        val o=JSONObject(text)
+        val direct=o.optString("message","")
+        if(direct.isNotBlank()) return@runCatching direct
+        val st=o.optJSONObject("stats") ?: o
+        "已检查：${st.optInt("records",0)} 个号码，${st.optInt("due",0)} 个进入提醒区间，邮件 ${st.optInt("mail",0)} 条，TG ${st.optInt("tg",0)} 条，重复跳过 ${st.optInt("duplicate",0)} 条"
+    }.getOrDefault(text.ifBlank{"已完成"})
+}
+
+fun formatTsShort(ts:Long):String = if(ts>0) java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.getDefault()).format(java.util.Date(ts*1000L)) else "-"
+
+fun parseCloudPayloadResponse(text:String):Pair<List<PhoneNumberRecord>,App设置?>{
+    return runCatching{
+        val obj=JSONObject(text)
+        val payload=if(obj.has("payload")) obj.getJSONObject("payload") else obj
+        parseRecordsJson(payload.toString())
+    }.getOrElse{ Pair(emptyList(),null) }
+}
+
+fun recordMergeKey(r:PhoneNumberRecord):String{
+    val n=r.number.filter{it.isDigit()}
+    val cc=r.countryCode.filter{it.isDigit()}
+    return when{
+        r.id.isNotBlank() -> "id:${r.id}"
+        n.isNotBlank() -> "num:$cc:$n"
+        else -> "tmp:${r.countryCode}:${r.operator}:${r.expireDate}"
+    }
+}
+fun recordAltNumberKey(r:PhoneNumberRecord):String{
+    val n=r.number.filter{it.isDigit()}
+    val cc=r.countryCode.filter{it.isDigit()}
+    return if(n.isNotBlank()) "num:$cc:$n" else ""
+}
+fun recordFreshScore(r:PhoneNumberRecord):String = listOf(r.activatedAt,r.createdAt,r.expireDate).filter{it.isNotBlank()}.maxOrNull() ?: ""
+fun chooseFreshRecord(a:PhoneNumberRecord,b:PhoneNumberRecord):PhoneNumberRecord = if(recordFreshScore(b)>=recordFreshScore(a)) b else a
+fun mergeRecords(cloud:List<PhoneNumberRecord>,local:List<PhoneNumberRecord>):List<PhoneNumberRecord>{
+    val out=linkedMapOf<String,PhoneNumberRecord>()
+    val numberIndex=mutableMapOf<String,String>()
+    fun add(r:PhoneNumberRecord){
+        val primary=recordMergeKey(r)
+        val numKey=recordAltNumberKey(r)
+        val existingKey=when{
+            out.containsKey(primary) -> primary
+            numKey.isNotBlank() && numberIndex.containsKey(numKey) -> numberIndex[numKey]
+            else -> null
+        }
+        if(existingKey!=null){
+            out[existingKey]=chooseFreshRecord(out[existingKey]!!,r)
+        }else{
+            out[primary]=r
+            if(numKey.isNotBlank()) numberIndex[numKey]=primary
+        }
+    }
+    cloud.forEach{add(it)}
+    local.forEach{add(it)}
+    return out.values.toList()
+}
+fun mergeCloudSettings(current:App设置,cloud:App设置?):App设置{
+    if(cloud==null) return current
+    val keepKey=cleanCloudApiKey(current.cloudApiKey).ifBlank{ cleanCloudApiKey(cloud.cloudApiKey) }
+    val keepUrl="https://ccs.ziranaa.top:16670"
+    return cloud.copyMut{ cloudApiKey=keepKey; cloudUrl=keepUrl; cloudEnabled=true }
+}
+
+fun restoreCloudBackupById(st:App设置, backupId:Int, onResult:(Boolean,String)->Unit){
+    cloudPost(st,"/api/restore-backup",JSONObject().put("backupId",backupId).toString()){ok,msg->onResult(ok,msg)}
 }
 
 @OptIn(ExperimentalLayoutApi::class)
-@Composable fun 设置Page(ctx:Context,s:App设置,records:List<PhoneNumberRecord>,currentVersion:String="0.0.0",onUpdateCheck:(()->Unit)?=null,on:(App设置)->Unit,onTraffic:(PhoneNumberRecord)->Unit={},onDial:(PhoneNumberRecord)->Unit={},onExportJson:()->Unit={},onExportCsv:()->Unit={},onImportText:(String)->Unit={}){
+@Composable fun 设置Page(ctx:Context,s:App设置,records:List<PhoneNumberRecord>,currentVersion:String="0.0.0",onUpdateCheck:(()->Unit)?=null,on:(App设置)->Unit,onTraffic:(PhoneNumberRecord)->Unit={},onDial:(PhoneNumberRecord)->Unit={},onExportJson:()->Unit={},onExportCsv:()->Unit={},onImportText:(String)->Unit={},onCloudRestore:(List<PhoneNumberRecord>,App设置?)->Unit={_,_->},onImportSimHub:(List<PhoneNumberRecord>)->Unit={_->}){
     var st by remember{s.mutableState()}
     var cloudMsg by remember{ mutableStateOf("") }
+    var cloudSyncChoice by remember{ mutableStateOf<Pair<List<PhoneNumberRecord>,App设置?>?>(null) }
+    var cloudRestoreChoice by remember{ mutableStateOf<Pair<List<PhoneNumberRecord>,App设置?>?>(null) }
+    var cloudOverwriteConfirm by remember{ mutableStateOf(false) }
+    var keyGenerateConfirm by remember{ mutableStateOf(false) }
+    var keyExistingDialog by remember{ mutableStateOf(false) }
+    var keyRegenerateConfirm by remember{ mutableStateOf(false) }
+    var cloudOverviewKeyRecords by remember{ mutableStateOf(-1) }
+    var cloudOverviewUpdatedAt by remember{ mutableStateOf(0L) }
+    var cloudOverviewHasSettings by remember{ mutableStateOf(false) }
+    var cloudOverviewKeyTail by remember{ mutableStateOf("") }
+    var cloudReminderLastCheck by remember{ mutableStateOf(0L) }
+    var cloudReminderNextCheck by remember{ mutableStateOf(0L) }
+    var cloudReminderDueNow by remember{ mutableStateOf(-1) }
+    var cloudReminderStats by remember{ mutableStateOf("") }
+    var cloudBackups by remember{ mutableStateOf<List<JSONObject>>(emptyList()) }
+    var cloudBackupsTotal by remember{ mutableStateOf(0) }
+    var cloudBackupsLimit by remember{ mutableStateOf(20) }
+    var cloudBackupLoading by remember{ mutableStateOf(false) }
+    var cloudCleanKeepText by remember{ mutableStateOf("20") }
+    var showCloudCleanDialog by remember{ mutableStateOf(false) }
+    var showCloudBackupRestoreConfirm by remember{ mutableStateOf<JSONObject?>(null) }
+    var showCloudBackupDetailId by remember{ mutableStateOf<Int?>(null) }
+    var cloudBackupDetailLoading by remember{ mutableStateOf(false) }
+    var cloudBackupDetailBackup by remember{ mutableStateOf<JSONObject?>(null) }
+    var cloudBackupDetailSummary by remember{ mutableStateOf<JSONObject?>(null) }
     val pageLang = LocalAppLanguage.current
     fun S(key:String)=tr(pageLang,key)
+    fun showCloudMsg(msg:String){ cloudMsg=msg; Toast.makeText(ctx,msg,Toast.LENGTH_SHORT).show() }
+    fun loadCloudOverview(){
+        cloudGet(st,"/api/key-info"){ok,msg->
+            if(ok){
+                try{
+                    val r=JSONObject(msg)
+                    cloudOverviewKeyRecords=r.optInt("records",-1)
+                    cloudOverviewUpdatedAt=r.optLong("updatedAt",0)*1000L
+                    cloudOverviewHasSettings=r.optBoolean("hasSettings",false)
+                    cloudOverviewKeyTail=r.optString("apiKeyTail","")
+                }catch(_:Exception){}
+            }else{
+                cloudGet(st,"/api/meta"){ok2,msg2->
+                    if(ok2){
+                        try{
+                            val r=JSONObject(msg2)
+                            cloudOverviewKeyRecords=r.optInt("records",-1)
+                            cloudOverviewUpdatedAt=r.optLong("updatedAt",0)*1000L
+                            cloudOverviewHasSettings=r.optBoolean("hasSettings",false)
+                            cloudOverviewKeyTail=r.optString("apiKeyTail","")
+                        }catch(_:Exception){}
+                    }
+                }
+            }
+        }
+    }
+    fun loadCloudReminderStatus(){
+        if(cleanCloudApiKey(st.cloudApiKey).isBlank()) return
+        cloudGet(st,"/api/reminder-status"){ok,msg->
+            if(ok){
+                try{
+                    val r=JSONObject(msg)
+                    cloudReminderLastCheck=r.optLong("lastCheckAt",0)
+                    cloudReminderNextCheck=r.optLong("nextCheckAt",0)
+                    cloudReminderDueNow=r.optInt("dueNow",-1)
+                    val ls=r.optJSONObject("lastStats")
+                    cloudReminderStats=if(ls!=null) "最近：到期 ${ls.optInt("due",0)}，邮件 ${ls.optInt("mail",0)}，TG ${ls.optInt("tg",0)}，重复 ${ls.optInt("duplicate",0)}" else ""
+                }catch(_:Exception){}
+            }
+        }
+    }
+    fun loadCloudBackups(limit:Int=cloudBackupsLimit){
+        if(cleanCloudApiKey(st.cloudApiKey).isBlank()){
+            cloudBackups=emptyList(); cloudBackupsTotal=0; cloudBackupsLimit=limit
+            return
+        }
+        cloudBackupLoading=true
+        cloudBackupsLimit=limit
+        cloudGet(st,"/api/backups?limit=$limit"){ok,msg->
+            cloudBackupLoading=false
+            if(ok){
+                try{
+                    val r=JSONObject(msg)
+                    cloudBackupsTotal=r.optInt("total",0)
+                    val arr=r.optJSONArray("backups") ?: JSONArray()
+                    val list=mutableListOf<JSONObject>()
+                    for(i in 0 until arr.length()) list.add(arr.getJSONObject(i))
+                    cloudBackups=list
+                }catch(_:Exception){}
+            }else showCloudMsg(msg)
+        }
+    }
+    fun loadCloudBackupDetail(bid:Int){
+        if(bid<=0) return
+        showCloudBackupDetailId=bid
+        cloudBackupDetailLoading=true
+        cloudBackupDetailBackup=null
+        cloudBackupDetailSummary=null
+        cloudGet(st,"/api/backups/$bid"){ok,msg->
+            cloudBackupDetailLoading=false
+            if(ok){
+                try{
+                    val r=JSONObject(msg)
+                    cloudBackupDetailBackup=r.optJSONObject("backup")
+                    cloudBackupDetailSummary=r.optJSONObject("summary")
+                }catch(_:Exception){}
+            }else showCloudMsg(msg)
+        }
+    }
+    fun restoreCloudBackup(item:JSONObject){
+        val bid=item.optInt("id",0)
+        if(bid<=0){ showCloudMsg("备份 ID 无效"); return }
+        restoreCloudBackupById(st,bid){ok,msg->
+            if(ok){
+                try{
+                    cloudGet(st,"/api/sync"){ok2,msg2->
+                        if(ok2){
+                            val (cloudRecords,cloudSettings)=parseCloudPayloadResponse(msg2)
+                            if(cloudRecords.isNotEmpty()){
+                                val ns=mergeCloudSettings(st,cloudSettings)
+                                st=ns
+                                onCloudRestore(cloudRecords,ns)
+                                showCloudMsg("已恢复指定备份：${cloudRecords.size} 个号码，配置已同步")
+                            }else showCloudMsg("已恢复指定备份")
+                        }else showCloudMsg("已恢复指定备份")
+                        loadCloudOverview()
+        loadCloudReminderStatus()
+                        loadCloudBackups()
+                    }
+                }catch(_:Exception){
+                    showCloudMsg("已恢复指定备份")
+                    loadCloudOverview()
+                    loadCloudBackups()
+                }
+            }else showCloudMsg(msg)
+        }
+    }
     val bgPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? -> if(uri!=null){ st=st.copyMut{backgroundUri=uri.toString()}; on(st) } }
     Column(Modifier.fillMaxSize().background(if(st.dark) Color(0xFF0B0F17) else Color(0xFFF2F3F7)).verticalScroll(rememberScrollState()).padding(horizontal=18.dp,vertical=12.dp),verticalArrangement=Arrangement.spacedBy(14.dp)){
+    LaunchedEffect(Unit){
+        loadCloudOverview()
+    }
         SettingsSection(L("外观")){
             IOSSwitchRow(L("深色模式"),st.dark){ st=st.copyMut{dark=it}; on(st) }
             IOSSwitchRow(L("显示首页卡片国旗"),st.showFlag){ st=st.copyMut{showFlag=it}; on(st) }
+            IOSSwitchRow("银行卡风格卡片显示",st.bankCardStyle){ st=st.copyMut{bankCardStyle=it}; on(st) }
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){
                 Button({bgPicker.launch("image/*")},shape=RoundedCornerShape(14.dp)){Text(L("更改背景图片"))}
                 TextButton({st=st.copyMut{backgroundUri=""};on(st)}){Text(L("清除"))}
@@ -1853,27 +2411,55 @@ fun cloudPost(s:App设置,path:String,body:String,lang:String="简体中文",onR
             Text(S("API Key说明"),fontSize=11.sp,color=Color(0xFF8A94A6),lineHeight=16.sp)
             Text(S("当前 API Key：")+if(st.cloudApiKey.isNotBlank()) cleanCloudApiKey(st.cloudApiKey) else S("未设置"),fontSize=12.sp,color=Color(0xFF8A94A6),lineHeight=17.sp)
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){
-                Button({ cloudPost(st.copyMut{cloudUrl="https://ccs.ziranaa.top:16670"},"/api/status",cloudPayload(records,st)){ok,msg-> cloudMsg=if(ok) S("连接成功") else msg } },shape=RoundedCornerShape(14.dp),modifier=Modifier.weight(1f)){Text("测试连接")}
+                Button({
+                    cloudGet(st,"/api/key-info"){ok,msg->
+                        if(ok){
+                            showCloudMsg("云端 Key 有效")
+                            loadCloudOverview()
+                            loadCloudReminderStatus()
+                        }else showCloudMsg(if(msg.isBlank()) S("连接失败") else msg)
+                    }
+                },shape=RoundedCornerShape(14.dp),modifier=Modifier.weight(1f)){Text(S("测试连接"))}
             }
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){
                 Button({
                     if(st.cloudApiKey.isNotBlank()) {
                         val clipboard=ctx.getSystemService(android.content.ClipboardManager::class.java)
                         clipboard.setPrimaryClip(android.content.ClipData.newPlainText("api key",cleanCloudApiKey(st.cloudApiKey)))
-                        cloudMsg=S("已复制 API Key")
-                    }else cloudMsg=S("请先生成或填写 API Key")
+                        showCloudMsg(S("已复制 API Key"))
+                    }else showCloudMsg(S("请先生成或填写 API Key"))
                 },shape=RoundedCornerShape(14.dp),modifier=Modifier.weight(1f)){Text(S("复制 Key"))}
                 Button({
                     val existing=cleanCloudApiKey(st.cloudApiKey)
-                    if(existing.isNotBlank()){
-                        cloudMsg=S("已有固定Key说明")
-                    }else{
-                        cloudPost(st,"/api/register","{}"){ok,msg-> if(ok) { try{ val r=JSONObject(msg); val k=r.optString("apiKey",""); if(k.isNotBlank()){ st=st.copyMut{cloudApiKey=k}; on(st); cloudMsg=S("已生成本机固定 Key，已保存") }else cloudMsg=msg } catch(_:Exception){ cloudMsg=msg } }else cloudMsg=msg }
-                    }
-                },shape=RoundedCornerShape(14.dp),modifier=Modifier.weight(1f)){Text(S("生成我的 Key"))}
+                    if(existing.isBlank() || !isValidCloudApiKey(existing)) keyGenerateConfirm=true else keyExistingDialog=true
+                },shape=RoundedCornerShape(14.dp),modifier=Modifier.weight(1f)){Text(if(cleanCloudApiKey(st.cloudApiKey).isBlank()) S("生成我的 Key") else "更换 Key")}
             }
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){
-                Button({ cloudPost(st,"/api/sync",cloudPayload(records,st)){ok,msg-> cloudMsg=if(ok) S("同步成功") else msg } },shape=RoundedCornerShape(14.dp),modifier=Modifier.weight(1f)){Text(S("同步到云端"))}
+                Button({
+                    cloudGet(st,"/api/sync"){ok,msg->
+                        if(ok){
+                            val cloudData=parseCloudPayloadResponse(msg)
+                            if(cloudData.first.isNotEmpty()){
+                                if(records.isEmpty()) showCloudMsg("云端已有数据，请先从云端恢复") else cloudSyncChoice=cloudData
+                            }else{
+                                if(records.isEmpty()) showCloudMsg("本地暂无号码") else cloudPost(st,"/api/sync",cloudPayload(records,st)){ok2,msg2-> showCloudMsg(if(ok2) S("同步成功") else msg2); if(ok2){ loadCloudOverview(); loadCloudReminderStatus(); cloudPost(st,"/api/check-now",cloudPayload(records,st)){_,_->} } }
+                            }
+                        }else if(msg.contains("404") || msg.contains("暂无") || msg.contains("no cloud data",true)){
+                            if(records.isEmpty()) showCloudMsg("本地暂无号码") else cloudPost(st,"/api/sync",cloudPayload(records,st)){ok2,msg2-> showCloudMsg(if(ok2) S("同步成功") else msg2); if(ok2){ loadCloudOverview(); loadCloudReminderStatus(); cloudPost(st,"/api/check-now",cloudPayload(records,st)){_,_->} } }
+                        }else showCloudMsg(msg)
+                    }
+                },shape=RoundedCornerShape(14.dp),modifier=Modifier.weight(1f)){Text(S("同步到云端"))}
+                Button({
+                    cloudGet(st,"/api/sync"){ok,msg->
+                        if(ok){
+                            val cloudData=parseCloudPayloadResponse(msg)
+                            if(cloudData.first.isNotEmpty()){
+                                if(records.isNotEmpty()) cloudRestoreChoice=cloudData
+                                else { val ns=mergeCloudSettings(st,cloudData.second); st=ns; onCloudRestore(cloudData.first,ns); showCloudMsg(S("云端恢复成功")+"：${cloudData.first.size} "+S("个号码")) }
+                            }else showCloudMsg(S("云端暂无数据"))
+                        }else showCloudMsg(msg)
+                    }
+                },shape=RoundedCornerShape(14.dp),modifier=Modifier.weight(1f)){Text(S("从云端恢复"))}
             }
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){
                 IOSSwitchRow(S("云端 Telegram"),st.cloudTelegramEnabled){ st=st.copyMut{cloudTelegramEnabled=it}; on(st) }
@@ -1905,15 +2491,68 @@ fun cloudPost(s:App设置,path:String,body:String,lang:String="简体中文",onR
             IOSSwitchRow(S("通知一键发邮件"),st.emailQuickEnabled){ st=st.copyMut{emailQuickEnabled=it}; on(st) }
             Text(S("本地通知说明"),fontSize=11.sp,color=Color(0xFF8A94A6),lineHeight=16.sp)
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){
-                Button({ cloudPost(st,"/api/test-telegram",cloudPayload(records,st)){ok,msg-> cloudMsg=if(ok) S("TG 测试已发送") else msg } },shape=RoundedCornerShape(14.dp),modifier=Modifier.weight(1f)){Text(S("测试TG"))}
-                Button({ cloudPost(st,"/api/test-email",cloudPayload(records,st)){ok,msg-> cloudMsg=if(ok) S("邮件测试已发送") else msg } },shape=RoundedCornerShape(14.dp),modifier=Modifier.weight(1f)){Text(S("测试邮件"))}
+                Button({ cloudPost(st,"/api/test-telegram",cloudPayload(records,st)){ok,msg-> showCloudMsg(if(ok) S("TG 测试已发送") else msg) } },shape=RoundedCornerShape(14.dp),modifier=Modifier.weight(1f)){Text(S("测试TG"))}
+                Button({ cloudPost(st,"/api/test-email",cloudPayload(records,st)){ok,msg-> showCloudMsg(if(ok) S("邮件测试已发送") else msg) } },shape=RoundedCornerShape(14.dp),modifier=Modifier.weight(1f)){Text(S("测试邮件"))}
             }
-            Button({ cloudPost(st,"/api/check-now",cloudPayload(records,st)){ok,msg-> cloudMsg=if(ok) S("已触发云端检查") else msg } },shape=RoundedCornerShape(14.dp),modifier=Modifier.fillMaxWidth()){Text(S("立即检查到期"))}
+            Button({ cloudPost(st,"/api/check-now",cloudPayload(records,st)){ok,msg-> showCloudMsg(if(ok) summarizeCloudCheckResponse(msg) else msg); if(ok) loadCloudReminderStatus() } },shape=RoundedCornerShape(14.dp),modifier=Modifier.fillMaxWidth()){Text(S("立即检查到期"))}
             Text(S("云端服务说明"),fontSize=12.sp,color=Color(0xFF8A94A6),lineHeight=17.sp)
+            if(cleanCloudApiKey(st.cloudApiKey).isNotBlank()){
+                Text("云端自动检查：每日服务器执行",fontSize=12.sp,color=Color(0xFF374151),lineHeight=17.sp)
+                Text("上次检查：${formatTsShort(cloudReminderLastCheck)}",fontSize=12.sp,color=Color(0xFF374151),lineHeight=17.sp)
+                Text("下次检查：${formatTsShort(cloudReminderNextCheck)}",fontSize=12.sp,color=Color(0xFF374151),lineHeight=17.sp)
+                Text("当前即将到期：${if(cloudReminderDueNow>=0) cloudReminderDueNow.toString() else "-"}",fontSize=12.sp,color=Color(0xFF374151),lineHeight=17.sp)
+                if(cloudReminderStats.isNotBlank()) Text(cloudReminderStats,fontSize=12.sp,color=Color(0xFF8A94A6),lineHeight=17.sp)
+            }
             if(cloudMsg.isNotBlank()) Text(cloudMsg,fontSize=12.sp,color=Color(0xFF007AFF),lineHeight=17.sp)
         }
 
 
+        SettingsSection("云端数据与备份"){
+            if(cleanCloudApiKey(st.cloudApiKey).isBlank()){
+                Text("未设置 API Key，无法查看云端数据状态。",fontSize=12.sp,color=Color(0xFF8A94A6),lineHeight=17.sp)
+            }else{
+                Text("当前 Key：${cloudOverviewKeyTail.ifBlank { "..." }}",fontSize=12.sp,color=Color(0xFF374151))
+                Text("云端号码：${if(cloudOverviewKeyRecords>=0) cloudOverviewKeyRecords.toString() else "-"}",fontSize=13.sp,color=Color(0xFF374151))
+                Text("云端配置：${if(cloudOverviewHasSettings) "已同步" else "未同步"}",fontSize=13.sp,color=Color(0xFF374151))
+                Text("上次同步：${if(cloudOverviewUpdatedAt>0) java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.getDefault()).format(java.util.Date(cloudOverviewUpdatedAt)) else "-"}",fontSize=13.sp,color=Color(0xFF374151))
+                if(cloudMsg.isNotBlank()) Text(cloudMsg,fontSize=12.sp,color=Color(0xFF007AFF),lineHeight=17.sp)
+                Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){
+                    Button({ loadCloudOverview(); loadCloudReminderStatus() },shape=RoundedCornerShape(14.dp),modifier=Modifier.weight(1f)){ Text("刷新状态") }
+                    Button({ loadCloudBackups() },shape=RoundedCornerShape(14.dp),modifier=Modifier.weight(1f)){ Text(if(cloudBackupLoading) "加载中..." else "查看备份") }
+                    if(cloudBackupsTotal>cloudBackups.size){
+                        Button({ loadCloudBackups(cloudBackupsLimit+20) },shape=RoundedCornerShape(14.dp),modifier=Modifier.weight(1f)){ Text("加载更多") }
+                    }
+                }
+                if(cloudBackupsTotal>0){
+                    Text("云端备份共 ${cloudBackupsTotal} 条，当前显示 ${cloudBackups.size} 条",fontSize=12.sp,color=Color(0xFF8A94A6),lineHeight=17.sp)
+                }
+                if(cloudBackups.isNotEmpty()){
+                    Text("最近云端备份",fontSize=13.sp,color=Color(0xFF8A94A6))
+                    cloudBackups.forEach{ item ->
+                        val rid=item.optInt("id",0)
+                        val reason=item.optString("reason","")
+                        val recordsCount=item.optInt("records_count",0)
+                        val ts=item.optLong("created_at",0)*1000L
+                        val timeText=if(ts>0) java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.getDefault()).format(java.util.Date(ts)) else "-"
+                        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).border(0.6.dp,Color(0xFFE5E7EB),RoundedCornerShape(12.dp)).clickable{ showCloudBackupRestoreConfirm=item }.padding(horizontal=12.dp,vertical=10.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween){
+                            Column(Modifier.weight(1f)){
+                                Text("$reason  ·  ${recordsCount}条",fontSize=14.sp,fontWeight=FontWeight.SemiBold,color=Color(0xFF111827),maxLines=1,overflow=TextOverflow.Ellipsis)
+                                Text("$timeText  ·  ID $rid",fontSize=12.sp,color=Color(0xFF8A94A6))
+                            }
+                            Row(horizontalArrangement=Arrangement.spacedBy(10.dp),verticalAlignment=Alignment.CenterVertically){
+                                Text("详情",fontSize=13.sp,fontWeight=FontWeight.SemiBold,color=Color(0xFF007AFF),modifier=Modifier.clickable{ loadCloudBackupDetail(rid) })
+                                Text("恢复",fontSize=13.sp,fontWeight=FontWeight.SemiBold,color=Color(0xFF007AFF))
+                            }
+                        }
+                    }
+                }else if(cloudBackupLoading.not()){
+                    Text("暂无云端备份记录",fontSize=12.sp,color=Color(0xFF8A94A6),lineHeight=17.sp)
+                }
+Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){
+                    Button({ showCloudCleanDialog=true },shape=RoundedCornerShape(14.dp),modifier=Modifier.weight(1f)){ Text("清理旧备份") }
+                }
+            }
+        }
         SettingsSection(L("工具")){
             var pickTraffic by remember { mutableStateOf(false) }
             var pickDial by remember { mutableStateOf(false) }
@@ -1927,9 +2566,36 @@ fun cloudPost(s:App设置,path:String,body:String,lang:String="简体中文",onR
             ToolRow("export_json",L("导出 JSON"),L("生成完整 JSON 备份文本")){ onExportJson() }
             ToolRow("export_csv",L("导出 CSV"),L("生成 CSV 表格文本")){ onExportCsv() }
             ToolRow("import",L("导入数据"),L("粘贴 JSON 或 CSV 恢复号码列表")){ importDlg=true }
+            var exportSimHub by remember{ mutableStateOf(false) }
+            var importSimHub by remember{ mutableStateOf(false) }
+            ToolRow("export_json",L("导出 SimHub"),L("导出为 SimHub JSON 兼容格式")){ exportSimHub=true }
+            ToolRow("import",L("导入 SimHub"),L("从 SimHub JSON 文件导入号码")){ importSimHub=true }
             if(pickTraffic) NumberPickerDialog(L("选择刷流量号码"),records,{pickTraffic=false}){ pickTraffic=false; onTraffic(it) }
             if(pickDial) NumberPickerDialog(L("选择拨号号码"),records,{pickDial=false}){ pickDial=false; onDial(it) }
             if(importDlg) IOSImportDialog(importText,{importText=it},{importDlg=false},{ onImportText(importText); importDlg=false },ctx)
+            if(exportSimHub){
+                val json = com.sansim.app.util.SimHubCompat.exportToJson(records)
+                val exportTitle=L("导出 SimHub")
+                AlertDialog(onDismissRequest={exportSimHub=false},
+                    title={Text(L("导出 SimHub JSON"))},
+                    text={Text(L("已生成")+" ${records.size} "+L("个号码的 SimHub 兼容 JSON"))},
+                    confirmButton={
+                        Row{
+                            Button({shareExportFile(ctx,"simj-simhub-export.json","application/json",json,exportTitle)},colors=ButtonDefaults.buttonColors(containerColor=Color(0xFF007AFF))){Text(L("分享"))}
+                            Spacer(Modifier.width(8.dp))
+                            Button({exportSimHub=false},colors=ButtonDefaults.buttonColors(containerColor=Color(0xFF8E8E93))){Text(L("关闭"))}
+                        }
+                    })
+            }
+            val simHubImportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()){ uri->
+                if(uri!=null){
+                    val imported = com.sansim.app.util.SimHubCompat.importFromJson(ctx,uri)
+                    if(imported.isNotEmpty()){
+                        onImportSimHub(imported)
+                    }
+                }
+            }
+            LaunchedEffect(importSimHub){ if(importSimHub){ simHubImportLauncher.launch("application/json"); importSimHub=false } }
         }
         SettingsSection(L("语言 / Language")){
             Text(L("当前语言：")+st.language,fontSize=13.sp,color=Color(0xFF8A94A6))
@@ -1965,7 +2631,189 @@ fun cloudPost(s:App设置,path:String,body:String,lang:String="简体中文",onR
         }
         Spacer(Modifier.height(20.dp))
     }
+    fun generateNewCloudKey(){
+        cloudPost(st,"/api/register","{}"){ok,msg->
+            if(ok){
+                try{
+                    val r=JSONObject(msg); val k=r.optString("apiKey","")
+                    if(k.isNotBlank()){ st=st.copyMut{cloudApiKey=k; cloudEnabled=true}; on(st); showCloudMsg("已生成新的 API Key，已保存") } else showCloudMsg(msg)
+                }catch(_:Exception){ showCloudMsg(msg) }
+            }else showCloudMsg(msg)
+        }
+    }
+    if(keyGenerateConfirm){
+        val invalid=cleanCloudApiKey(st.cloudApiKey).isNotBlank() && !isValidCloudApiKey(st.cloudApiKey)
+        CloudDataChoiceDialog(
+            title=if(invalid) "重新生成 API Key？" else "生成云端 API Key？",
+            message=if(invalid) "当前 API Key 格式无效。可以重新生成一个新的云端数据空间；如果你有旧 Key，也可以直接粘贴旧 Key 恢复访问。" else "API Key 用于识别你的云端数据空间。多台设备要同步同一份数据时，请使用同一个 Key。生成后会保存在本机。",
+            primary=if(invalid) "确认重新生成" else "确认生成",
+            secondary="取消",
+            dangerSecondary=false,
+            onDismiss={keyGenerateConfirm=false},
+            onPrimary={keyGenerateConfirm=false; generateNewCloudKey()},
+            onSecondary={keyGenerateConfirm=false}
+        )
+    }
+    if(keyExistingDialog){
+        CloudDataChoiceDialog(
+            title="当前已有 API Key",
+            message="如果重新生成，新 Key 会创建新的云端数据空间。旧 Key 下的数据不会删除，但需要旧 Key 才能再次访问。建议先复制当前 Key。",
+            primary="复制当前 Key",
+            secondary="重新生成",
+            dangerSecondary=true,
+            onDismiss={keyExistingDialog=false},
+            onPrimary={
+                keyExistingDialog=false
+                val clipboard=ctx.getSystemService(android.content.ClipboardManager::class.java)
+                clipboard.setPrimaryClip(android.content.ClipData.newPlainText("api key",cleanCloudApiKey(st.cloudApiKey)))
+                showCloudMsg("已复制当前 API Key")
+            },
+            onSecondary={keyExistingDialog=false; keyRegenerateConfirm=true}
+        )
+    }
+    if(keyRegenerateConfirm){
+        IOSConfirmDialog("确认重新生成？","重新生成后，本机将切换到新的云端数据空间。旧云端数据仍保留在旧 Key 下，但需要旧 Key 才能再次访问。",true,{keyRegenerateConfirm=false},{keyRegenerateConfirm=false; generateNewCloudKey()})
+    }
+    cloudSyncChoice?.let{ data->
+        val cloudRecords=data.first; val cloudSettings=data.second
+        CloudDataChoiceDialog(
+            title="云端已有数据",
+            message="云端已有 ${cloudRecords.size} 个号码，本地有 ${records.size} 个号码。建议使用合并同步，避免覆盖其他设备的数据。",
+            primary="合并同步",
+            secondary="覆盖云端",
+            dangerSecondary=true,
+            onDismiss={cloudSyncChoice=null},
+            onPrimary={
+                cloudSyncChoice=null
+                val merged=mergeRecords(cloudRecords,records)
+                val ns=mergeCloudSettings(st,cloudSettings)
+                st=ns
+                cloudPost(ns,"/api/sync",cloudPayload(merged,ns)){ok,msg-> showCloudMsg(if(ok) "合并同步成功：${merged.size} 个号码" else msg); if(ok) loadCloudOverview() }
+            },
+            onSecondary={ cloudSyncChoice=null; cloudOverwriteConfirm=true }
+        )
+    }
+    if(cloudOverwriteConfirm){
+        IOSConfirmDialog("确认覆盖云端？","将用当前手机的 ${records.size} 个号码替换云端数据。新版服务会在覆盖前自动备份旧云端数据；如果服务尚未升级，建议优先使用合并同步。",true,{cloudOverwriteConfirm=false},{
+            cloudOverwriteConfirm=false
+            if(records.isEmpty()){
+                showCloudMsg("本地暂无号码")
+            }else{
+                cloudPost(st,"/api/sync",cloudPayload(records,st)){ok,msg-> showCloudMsg(if(ok) "覆盖云端完成：${records.size} 个号码" else msg); if(ok) loadCloudOverview() }
+            }
+        })
+    }
+    showCloudBackupRestoreConfirm?.let{ item ->
+        val bid=item.optInt("id",0)
+        val reason=item.optString("reason","")
+        val cnt=item.optInt("records_count",0)
+        IOSConfirmDialog("恢复该备份？","将使用备份 $bid（$reason，${cnt}条）恢复当前云端数据。恢复前会自动备份当前数据。",false,{showCloudBackupRestoreConfirm=null},{
+            showCloudBackupRestoreConfirm=null
+            restoreCloudBackup(item)
+        })
+    }
+    showCloudBackupDetailId?.let{ bid ->
+        Dialog(onDismissRequest={showCloudBackupDetailId=null; cloudBackupDetailBackup=null; cloudBackupDetailSummary=null}){
+            Surface(shape=RoundedCornerShape(24.dp),color=Color(0xFFF2F3F7),tonalElevation=0.dp,modifier=Modifier.fillMaxWidth()){
+                Column(Modifier.padding(18.dp),verticalArrangement=Arrangement.spacedBy(12.dp),horizontalAlignment=Alignment.CenterHorizontally){
+                    Text("备份详情",fontSize=20.sp,fontWeight=FontWeight.Bold,color=Color(0xFF111827),textAlign=androidx.compose.ui.text.style.TextAlign.Center)
+                    if(cloudBackupDetailLoading){
+                        Text("加载中...",fontSize=13.sp,color=Color(0xFF8A94A6))
+                    }else{
+                        val b=cloudBackupDetailBackup
+                        val sum=cloudBackupDetailSummary
+                        if(b==null){
+                            Text("未读取到备份信息",fontSize=13.sp,color=Color(0xFF8A94A6))
+                        }else{
+                            val reason=b.optString("reason","")
+                            val cnt=b.optInt("records_count",0)
+                            val ts=b.optLong("created_at",0)*1000L
+                            val timeText=if(ts>0) java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.getDefault()).format(java.util.Date(ts)) else "-"
+                            Text("ID：${b.optInt("id",0)}",fontSize=13.sp,color=Color(0xFF374151))
+                            Text("类型：$reason",fontSize=13.sp,color=Color(0xFF374151))
+                            Text("号码数：$cnt",fontSize=13.sp,color=Color(0xFF374151))
+                            Text("时间：$timeText",fontSize=13.sp,color=Color(0xFF374151))
+                            if(sum!=null){
+                                val keys=sum.optJSONArray("settingsKeys")
+                                if(keys!=null && keys.length()>0){
+                                    Text("配置字段",fontSize=13.sp,color=Color(0xFF8A94A6))
+                                    Text((0 until keys.length()).joinToString(", "){ keys.optString(it) },fontSize=12.sp,color=Color(0xFF374151),lineHeight=17.sp)
+                                }
+                                val samples=sum.optJSONArray("recordSamples")
+                                if(samples!=null && samples.length()>0){
+                                    Text("号码摘要",fontSize=13.sp,color=Color(0xFF8A94A6))
+                                    for(i in 0 until samples.length()){
+                                        val r=samples.getJSONObject(i)
+                                        Text("${r.optString("countryCode","")} ${"*".repeat(0)}${r.optString("number","")}  ${r.optString("operator","")}  ${r.optString("expireDate","")}",fontSize=12.sp,color=Color(0xFF374151))
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(10.dp)){
+                        Box(Modifier.weight(1f).height(48.dp).clip(RoundedCornerShape(16.dp)).background(Color.White).clickable{showCloudBackupDetailId=null; cloudBackupDetailBackup=null; cloudBackupDetailSummary=null},contentAlignment=Alignment.Center){Text("关闭",fontSize=16.sp,fontWeight=FontWeight.SemiBold,color=Color(0xFF007AFF))}
+                        Box(Modifier.weight(1f).height(48.dp).clip(RoundedCornerShape(16.dp)).background(Color(0xFF007AFF)).clickable{
+                            showCloudBackupDetailId=null
+                            cloudBackupDetailBackup?.let{ showCloudBackupRestoreConfirm=it }
+                        },contentAlignment=Alignment.Center){Text("恢复该备份",fontSize=16.sp,fontWeight=FontWeight.SemiBold,color=Color.White)}
+                    }
+                }
+            }
+        }
+    }
+    if(showCloudCleanDialog){
+        Dialog(onDismissRequest={showCloudCleanDialog=false}){
+            Surface(shape=RoundedCornerShape(24.dp),color=Color(0xFFF2F3F7),tonalElevation=0.dp,modifier=Modifier.fillMaxWidth()){
+                Column(Modifier.padding(18.dp),verticalArrangement=Arrangement.spacedBy(14.dp),horizontalAlignment=Alignment.CenterHorizontally){
+                    Text("清理旧备份",fontSize=20.sp,fontWeight=FontWeight.Bold,color=Color(0xFF111827),textAlign=androidx.compose.ui.text.style.TextAlign.Center)
+                    Text("只保留最近 N 条备份。设置为 0 将清空当前 Key 的全部备份。",fontSize=14.sp,color=Color(0xFF6B7280),lineHeight=20.sp,textAlign=androidx.compose.ui.text.style.TextAlign.Center)
+                    OutlinedTextField(value=cloudCleanKeepText,onValueChange={cloudCleanKeepText=it.filter{ch->ch.isDigit()}},modifier=Modifier.fillMaxWidth(),singleLine=true,label={Text("保留条数")})
+                    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(10.dp)){
+                        Box(Modifier.weight(1f).height(48.dp).clip(RoundedCornerShape(16.dp)).background(Color.White).clickable{showCloudCleanDialog=false},contentAlignment=Alignment.Center){Text("取消",fontSize=16.sp,fontWeight=FontWeight.SemiBold,color=Color(0xFF007AFF))}
+                        Box(Modifier.weight(1f).height(48.dp).clip(RoundedCornerShape(16.dp)).background(Color(0xFF007AFF)).clickable{
+                            showCloudCleanDialog=false
+                            val keep=cloudCleanKeepText.toIntOrNull()?:20
+                            cloudPost(st,"/api/backups/clear",JSONObject().put("keep",keep).toString()){ok,msg->
+                                if(ok){
+                                    showCloudMsg("已清理旧备份")
+                                    loadCloudBackups()
+                                }else showCloudMsg(msg)
+                            }
+                        },contentAlignment=Alignment.Center){Text("确认清理",fontSize=16.sp,fontWeight=FontWeight.SemiBold,color=Color.White)}
+                    }
+                }
+            }
+        }
+    }
+    cloudRestoreChoice?.let{ data->
+        val cloudRecords=data.first; val cloudSettings=data.second
+        CloudDataChoiceDialog(
+            title="从云端恢复",
+            message="云端有 ${cloudRecords.size} 个号码，本地有 ${records.size} 个号码。建议合并恢复，号码和 TG/邮件/通知配置会一起迁移。",
+            primary="合并恢复",
+            secondary="清空本地后恢复",
+            dangerSecondary=true,
+            onDismiss={cloudRestoreChoice=null},
+            onPrimary={
+                cloudRestoreChoice=null
+                val merged=mergeRecords(cloudRecords,records)
+                val ns=mergeCloudSettings(st,cloudSettings)
+                st=ns
+                onCloudRestore(merged,ns)
+                cloudPost(ns,"/api/sync",cloudPayload(merged,ns)){_,_->}
+                showCloudMsg("合并恢复完成：${merged.size} 个号码，配置已同步")
+            },
+            onSecondary={
+                cloudRestoreChoice=null
+                val ns=mergeCloudSettings(st,cloudSettings)
+                st=ns
+                onCloudRestore(cloudRecords,ns)
+                showCloudMsg("云端恢复成功：${cloudRecords.size} 个号码，配置已同步")
+            }
+        )
+    }
 }
+
 
 @Composable fun IOSSection(title:String,content:@Composable ColumnScope.()->Unit){
     Column(verticalArrangement=Arrangement.spacedBy(6.dp)){
@@ -2000,6 +2848,21 @@ fun cloudPost(s:App设置,path:String,body:String,lang:String="简体中文",onR
 }
 
 fun App设置.mutableState()= mutableStateOf(this)
+
+@Composable fun CloudDataChoiceDialog(title:String,message:String,primary:String,secondary:String,dangerSecondary:Boolean=false,onDismiss:()->Unit,onPrimary:()->Unit,onSecondary:()->Unit){
+    Dialog(onDismissRequest=onDismiss){
+        Surface(shape=RoundedCornerShape(24.dp),color=Color(0xFFF2F3F7),tonalElevation=0.dp,modifier=Modifier.fillMaxWidth()){
+            Column(Modifier.padding(18.dp),verticalArrangement=Arrangement.spacedBy(14.dp),horizontalAlignment=Alignment.CenterHorizontally){
+                Text(title,fontSize=20.sp,fontWeight=FontWeight.Bold,color=Color(0xFF111827),textAlign=androidx.compose.ui.text.style.TextAlign.Center)
+                Text(message,fontSize=14.sp,color=Color(0xFF6B7280),lineHeight=20.sp,textAlign=androidx.compose.ui.text.style.TextAlign.Center)
+                Button(onPrimary,modifier=Modifier.fillMaxWidth().height(48.dp),shape=RoundedCornerShape(16.dp),colors=ButtonDefaults.buttonColors(containerColor=Color(0xFF007AFF))){Text(primary,fontSize=16.sp,fontWeight=FontWeight.SemiBold)}
+                Button(onSecondary,modifier=Modifier.fillMaxWidth().height(46.dp),shape=RoundedCornerShape(16.dp),colors=ButtonDefaults.buttonColors(containerColor=if(dangerSecondary) Color(0xFFFF3B30) else Color.White,contentColor=if(dangerSecondary) Color.White else Color(0xFF007AFF))){Text(secondary,fontSize=15.sp,fontWeight=FontWeight.SemiBold)}
+                TextButton(onDismiss){Text(L("取消"),color=Color(0xFF007AFF))}
+            }
+        }
+    }
+}
+
 @Composable fun TrafficInterfaceSettings(st:App设置,onChange:(App设置)->Unit){
     SettingsSection(L("流量接口")){
         PlainInput(label=L("流量接口 URL"),value=st.trafficUrl,onValue={ onChange(st.copyMut{trafficUrl=it}) })
@@ -2022,7 +2885,7 @@ fun App设置.mutableState()= mutableStateOf(this)
 }
 
 fun App设置.copyMut(block:App设置.()->Unit):App设置{ val n=this.copy(); n.block(); return n }
-fun App设置.copy()=App设置(dark,remind天,trafficUrl,trafficKb,tgEnabled,botToken,chatId,keepCycle,backgroundUri,backgroundAlpha,reminderEnabled,notificationEnabled,remindHour,remindMinute,language,emailQuickEnabled,smtpEnabled,smtpHost,smtpPort,smtpUser,smtpPass,smtpFrom,smtpTo,cloudEnabled,cloudUrl,cloudApiKey,cloudTelegramEnabled,cloudEmailEnabled,cloudAutoSync,showFlag)
+fun App设置.copy()=App设置(dark,remind天,trafficUrl,trafficKb,tgEnabled,botToken,chatId,keepCycle,backgroundUri,backgroundAlpha,reminderEnabled,notificationEnabled,remindHour,remindMinute,language,emailQuickEnabled,smtpEnabled,smtpHost,smtpPort,smtpUser,smtpPass,smtpFrom,smtpTo,cloudEnabled,cloudUrl,cloudApiKey,cloudTelegramEnabled,cloudEmailEnabled,cloudAutoSync,showFlag,bankCardStyle)
 @Composable fun Presets(on:(String)->Unit){
     Row(horizontalArrangement=Arrangement.spacedBy(5.dp)){
         mapOf(
@@ -2108,12 +2971,12 @@ fun App设置.copy()=App设置(dark,remind天,trafficUrl,trafficKb,tgEnabled,bot
 
 fun csvEscape(v:String)= if(v.any{ it==',' || it=='"' || it=='\n' || it=='\r' }) "\""+v.replace("\"","\"\"")+"\"" else v
 fun csvLine(values:List<String>)=values.joinToString(","){csvEscape(it)}
-fun recordFields(r:PhoneNumberRecord)=listOf(r.id,r.countryCode,r.countryName,r.flag,r.number,r.operator,r.expireDate,r.note,r.balance,r.eid,r.smdp,r.activationCode,r.startDate,r.createdAt,r.activatedAt,r.longTerm.toString(),r.cycleDays.toString(),r.signalStatus)
-val recordHeader=listOf("id","countryCode","countryName","flag","number","operator","expireDate","note","balance","eid","smdp","activationCode","startDate","createdAt","activatedAt","longTerm","cycleDays","signalStatus")
+fun recordFields(r:PhoneNumberRecord)=listOf(r.id,r.countryCode,r.countryName,r.flag,r.number,r.operator,r.expireDate,r.note,r.balance,r.eid,r.smdp,r.activationCode,r.startDate,r.createdAt,r.activatedAt,r.longTerm.toString(),r.cycleDays.toString(),r.signalStatus,r.cardType,r.cardBackgroundAssetName,r.cyclePaymentMinorUnits.toString(),r.currencyCode)
+val recordHeader=listOf("id","countryCode","countryName","flag","number","operator","expireDate","note","balance","eid","smdp","activationCode","startDate","createdAt","activatedAt","longTerm","cycleDays","signalStatus","cardType","cardBackgroundAssetName","cyclePaymentMinorUnits","currencyCode")
 
-fun settingsToJson(s:App设置):JSONObject = JSONObject().put("dark",s.dark).put("remind天",s.remind天).put("trafficUrl",s.trafficUrl).put("trafficKb",s.trafficKb).put("tgEnabled",s.tgEnabled).put("botToken",s.botToken).put("chatId",s.chatId).put("keepCycle",s.keepCycle).put("backgroundUri",s.backgroundUri).put("backgroundAlpha",s.backgroundAlpha.toDouble()).put("reminderEnabled",s.reminderEnabled).put("notificationEnabled",s.notificationEnabled).put("remindHour",s.remindHour).put("remindMinute",s.remindMinute).put("language",s.language).put("emailQuickEnabled",s.emailQuickEnabled).put("smtpEnabled",s.smtpEnabled).put("smtpHost",s.smtpHost).put("smtpPort",s.smtpPort).put("smtpUser",s.smtpUser).put("smtpPass",s.smtpPass).put("smtpFrom",s.smtpFrom).put("smtpTo",s.smtpTo).put("cloudEnabled",s.cloudEnabled).put("cloudUrl",s.cloudUrl).put("cloudApiKey",s.cloudApiKey).put("cloudTelegramEnabled",s.cloudTelegramEnabled).put("cloudEmailEnabled",s.cloudEmailEnabled).put("cloudAutoSync",s.cloudAutoSync).put("showFlag",s.showFlag)
+fun settingsToJson(s:App设置):JSONObject = JSONObject().put("dark",s.dark).put("remind天",s.remind天).put("trafficUrl",s.trafficUrl).put("trafficKb",s.trafficKb).put("tgEnabled",s.tgEnabled).put("botToken",s.botToken).put("chatId",s.chatId).put("keepCycle",s.keepCycle).put("backgroundUri",s.backgroundUri).put("backgroundAlpha",s.backgroundAlpha.toDouble()).put("reminderEnabled",s.reminderEnabled).put("notificationEnabled",s.notificationEnabled).put("remindHour",s.remindHour).put("remindMinute",s.remindMinute).put("language",s.language).put("emailQuickEnabled",s.emailQuickEnabled).put("smtpEnabled",s.smtpEnabled).put("smtpHost",s.smtpHost).put("smtpPort",s.smtpPort).put("smtpUser",s.smtpUser).put("smtpPass",s.smtpPass).put("smtpFrom",s.smtpFrom).put("smtpTo",s.smtpTo).put("cloudEnabled",s.cloudEnabled).put("cloudUrl",s.cloudUrl).put("cloudApiKey",s.cloudApiKey).put("cloudTelegramEnabled",s.cloudTelegramEnabled).put("cloudEmailEnabled",s.cloudEmailEnabled).put("cloudAutoSync",s.cloudAutoSync).put("showFlag",s.showFlag).put("bankCardStyle",s.bankCardStyle)
 
-fun settingsFromJson(o:JSONObject):App设置 = App设置(dark=o.optBoolean("dark",false),remind天=o.optInt("remind天",7),trafficUrl=o.optString("trafficUrl","https://speed.cloudflare.com/__down?bytes=10485760"),trafficKb=o.optDouble("trafficKb",1.0),tgEnabled=o.optBoolean("tgEnabled",false),botToken=o.optString("botToken",""),chatId=o.optString("chatId",""),keepCycle=o.optString("keepCycle","月"),backgroundUri=o.optString("backgroundUri",""),backgroundAlpha=o.optDouble("backgroundAlpha",0.72).toFloat(),reminderEnabled=o.optBoolean("reminderEnabled",true),notificationEnabled=o.optBoolean("notificationEnabled",true),remindHour=o.optInt("remindHour",9),remindMinute=o.optInt("remindMinute",0),language=o.optString("language","简体中文"),emailQuickEnabled=o.optBoolean("emailQuickEnabled",true),smtpEnabled=o.optBoolean("smtpEnabled",false),smtpHost=o.optString("smtpHost",""),smtpPort=o.optInt("smtpPort",465),smtpUser=o.optString("smtpUser",""),smtpPass=o.optString("smtpPass",""),smtpFrom=o.optString("smtpFrom",""),smtpTo=o.optString("smtpTo",""),cloudEnabled=o.optBoolean("cloudEnabled",false),cloudUrl=o.optString("cloudUrl","https://ccs.ziranaa.top:16670"),cloudApiKey=o.optString("cloudApiKey",""),cloudTelegramEnabled=o.optBoolean("cloudTelegramEnabled",true),cloudEmailEnabled=o.optBoolean("cloudEmailEnabled",true),cloudAutoSync=o.optBoolean("cloudAutoSync",false),showFlag=o.optBoolean("showFlag",true))
+fun settingsFromJson(o:JSONObject):App设置 = App设置(dark=o.optBoolean("dark",false),remind天=o.optInt("remind天",7),trafficUrl=o.optString("trafficUrl","https://speed.cloudflare.com/__down?bytes=10485760"),trafficKb=o.optDouble("trafficKb",1.0),tgEnabled=o.optBoolean("tgEnabled",false),botToken=o.optString("botToken",""),chatId=o.optString("chatId",""),keepCycle=o.optString("keepCycle","月"),backgroundUri=o.optString("backgroundUri",""),backgroundAlpha=o.optDouble("backgroundAlpha",0.72).toFloat(),reminderEnabled=o.optBoolean("reminderEnabled",true),notificationEnabled=o.optBoolean("notificationEnabled",true),remindHour=o.optInt("remindHour",9),remindMinute=o.optInt("remindMinute",0),language=o.optString("language","简体中文"),emailQuickEnabled=o.optBoolean("emailQuickEnabled",true),smtpEnabled=o.optBoolean("smtpEnabled",false),smtpHost=o.optString("smtpHost",""),smtpPort=o.optInt("smtpPort",465),smtpUser=o.optString("smtpUser",""),smtpPass=o.optString("smtpPass",""),smtpFrom=o.optString("smtpFrom",""),smtpTo=o.optString("smtpTo",""),cloudEnabled=o.optBoolean("cloudEnabled",false),cloudUrl=o.optString("cloudUrl","https://ccs.ziranaa.top:16670"),cloudApiKey=o.optString("cloudApiKey",""),cloudTelegramEnabled=o.optBoolean("cloudTelegramEnabled",true),cloudEmailEnabled=o.optBoolean("cloudEmailEnabled",true),cloudAutoSync=o.optBoolean("cloudAutoSync",false),showFlag=o.optBoolean("showFlag",true),bankCardStyle=o.optBoolean("bankCardStyle",false))
 
 fun exportRecordsJson(records:List<PhoneNumberRecord>,settings:App设置):String{
     val root=JSONObject()
@@ -2143,9 +3006,8 @@ fun splitCsvLine(line:String):List<String>{
 
 fun parseRecordObject(o:JSONObject)=PhoneNumberRecord(
     id=o.optString("id",UUID.randomUUID().toString()), countryCode=o.optString("countryCode","+86"), countryName=o.optString("countryName","中国"), flag=o.optString("flag","🇨🇳"), number=o.optString("number"), operator=o.optString("operator"), expireDate=o.optString("expireDate",LocalDate.now().plusDays(30).toString()), note=o.optString("note"),
-    balance=o.optString("balance"), eid=o.optString("eid"), smdp=o.optString("smdp"), activationCode=o.optString("activationCode"), startDate=o.optString("startDate",LocalDate.now().toString()), createdAt=o.optString("createdAt",LocalDate.now().toString()), activatedAt=o.optString("activatedAt"), longTerm=o.optBoolean("longTerm",false), cycleDays=o.optInt("cycleDays",30), signalStatus=o.optString("signalStatus","在线")
+    balance=o.optString("balance"), eid=o.optString("eid"), smdp=o.optString("smdp"), activationCode=o.optString("activationCode"), startDate=o.optString("startDate",LocalDate.now().toString()), createdAt=o.optString("createdAt",LocalDate.now().toString()), activatedAt=o.optString("activatedAt"), longTerm=o.optBoolean("longTerm",false), cycleDays=o.optInt("cycleDays",30), signalStatus=o.optString("signalStatus","在线"), tags=o.optString("tags",""), transactionNotes=o.optString("transactionNotes",""), customPrompt=o.optString("customPrompt",""), websiteURL=o.optString("websiteURL",""), cyclePaymentMinorUnits=o.optInt("cyclePaymentMinorUnits",0), currencyCode=o.optString("currencyCode",""), cardBackgroundAssetName=o.optString("cardBackgroundAssetName",""), cardColorHex=o.optString("cardColorHex",""), cardType=o.optString("cardType","prepaid"), sortOrder=o.optInt("sortOrder",0)
 )
-
 fun parseRecordsJson(text:String):Pair<List<PhoneNumberRecord>,App设置?>{
     return runCatching{
         val trimmed=text.trim()
@@ -2161,7 +3023,7 @@ fun parseRecordsCsv(text:String):List<PhoneNumberRecord>{
         val header=splitCsvLine(lines.first()).map{it.trim()}
         lines.drop(1).mapNotNull{ line->
             val vals=splitCsvLine(line); val map=header.mapIndexedNotNull{ i,k-> vals.getOrNull(i)?.let{k to it} }.toMap()
-            val o=JSONObject(); map.forEach{(k,v)-> when(k){"longTerm"->o.put(k,v.toBoolean());"cycleDays"->o.put(k,v.toIntOrNull()?:30);else->o.put(k,v)} }
+            val o=JSONObject(); map.forEach{(k,v)-> when(k){"longTerm"->o.put(k,v.toBoolean());"cycleDays"->o.put(k,v.toIntOrNull()?:30);"cyclePaymentMinorUnits"->o.put(k,v.toIntOrNull()?:0);else->o.put(k,v)} }
             parseRecordObject(o).takeIf{it.number.isNotBlank()}
         }
     }.getOrElse{ emptyList() }
