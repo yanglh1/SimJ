@@ -4,6 +4,12 @@ simJ — SIM 卡 & eSIM 全能管家。
 
 一款专为多卡用户打造的号码保号 + eSIM 管理 Android 工具。
 
+## ⚠️ 升级提醒 (v3.0.21)
+
+> **更新 3.0.21 之前请先保存好 Key 和导出备份！**
+>
+> 现版本软件签名已更换（已获授权），兼容了更多的实体 eSIM 证书（当然能不能用看你买卡的运气）。
+
 ## 功能
 
 - 📱 **号码保号管理** — 130+ 国家号码录入，智能到期提醒，批量管理
@@ -18,7 +24,7 @@ simJ — SIM 卡 & eSIM 全能管家。
 ## 构建
 
 ```bash
-gradle assembleDebug --no-daemon --max-workers=1
+gradle assembleRelease --no-daemon --max-workers=1
 ```
 
 ## 下载
