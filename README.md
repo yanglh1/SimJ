@@ -31,34 +31,6 @@ gradle assembleRelease --no-daemon --max-workers=1
 
 [Latest Release](https://github.com/yanglh1/SimJ/releases)
 
-## 云端提醒服务
+## 云端提醒服务端
 
-### 自建服务部署
-
-详细部署教程见 [simjiang-reminder-deploy-guide.md](simjiang-reminder-deploy-guide.md)
-
-### App 端配置
-
-在 simJ App 的「云端提醒」设置页中：
-
-1. **启用云端提醒** — 打开开关
-2. **服务地址** — 留空使用官方服务，或填入自建地址：
-   ```
-   http://IP:端口
-   ```
-   例如：`http://123.45.67.89:8787`
-3. **API Key** — 点击「生成 API Key」获取
-
-### 多设备同步
-
-多台设备使用**同一个 API Key** 即可同步同一份数据。
-
-### 数据流向
-
-```
-simJ App ──同步──► simjiang-reminder 服务端
-                       │
-                       ├── 存储号码数据（SQLite）
-                       ├── 检查到期号码（每 30 分钟）
-                       └── 发送提醒（Telegram / 邮件）
-```
+自建教程见 [simj-preview](https://github.com/yanglh1/simj-preview) 仓库。
