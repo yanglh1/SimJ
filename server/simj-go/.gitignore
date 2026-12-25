@@ -1,0 +1,6 @@
+/simj-go
+/simj-go.exe
+/data/
+*.db
+*.db-*
+.env
