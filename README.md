@@ -2,18 +2,18 @@
 
 simJ 帮你在 Android 手机上管理多张 SIM 卡与 eSIM，记录号码的保号周期，在到期前收到提醒。正式版适合日常使用。想提前体验新功能，可以同时安装预览版。
 
-**[下载 v4.0.0 · ARM64 APK](https://github.com/yanglh1/SimJ/releases/download/v4.0.0/SimJ-4.0.0-arm64.apk)**　|　[本版说明](https://github.com/yanglh1/SimJ/releases/tag/v4.0.0)　|　[历史版本](https://github.com/yanglh1/SimJ/releases)　|　[体验预览版](https://github.com/yanglh1/simj-preview#readme)
+**[下载 v4.1.2 · ARM64 APK](https://github.com/yanglh1/SimJ/releases/download/v4.1.2/SimJ-4.1.2-arm64.apk)**　|　[本版说明](https://github.com/yanglh1/SimJ/releases/tag/v4.1.2)　|　[历史版本](https://github.com/yanglh1/SimJ/releases)　|　[体验预览版](https://github.com/yanglh1/simj-preview#readme)
 
 ## 安装与更新
 
 | 项目 | 正式版 |
 | --- | --- |
-| 版本 | v4.0.0（4003） |
+| 版本 | v4.1.2（4102） |
 | 设备 | Android 8.0 及以上，ARM64（arm64-v8a） |
-| 安装文件 | `SimJ-4.0.0-arm64.apk` |
+| 安装文件 | `SimJ-4.1.2-arm64.apk` |
 | 包名 | `com.sansim.app` |
 
-本版改进了首页搜索和排序，修复了跨午夜到期状态刷新及 ARM64 eSIM 库的内存页对齐问题。仅支持 32 位或 x86 的设备请保留兼容的旧版本。
+本版对齐订阅页顶栏交互（跟随系统/浅色/深色主题菜单、网络状态、3D 地球、LPA 解析器/读卡器/资产统计独立弹窗），新增紧凑卡片布局与批量选择操作，完善资产统计货币选择与排序并修复底部裁切。仅支持 32 位或 x86 的设备请保留兼容的旧版本。
 
 1. 升级前先导出 JSON 备份，另行妥善保存云端 API Key。
 2. 点击上方下载链接，或在发布页的 **Assets** 中选择 `.apk` 文件。源码压缩包不能安装到手机上。
@@ -22,13 +22,13 @@ simJ 帮你在 Android 手机上管理多张 SIM 卡与 eSIM，记录号码的�
 App 的「检查更新」仍从[本仓库的 Releases](https://github.com/yanglh1/SimJ/releases)读取正式版更新。手动更新也可使用[最新正式版发布页](https://github.com/yanglh1/SimJ/releases/latest)。
 
 <details>
-<summary>核对 v4.0.0 安装包的 SHA-256</summary>
+<summary>核对 v4.1.2 安装包的 SHA-256</summary>
 
 ```text
-44a0370fba1afc9a897b14cadf7bf67da99dc661968014a7dde4ec9f436180eb
+07ec7a1aac23f79c3d88562ed3544d4cacc1510202bc3f3b2ca2f574cbcd92cd
 ```
 
-Windows 可在下载目录运行 `Get-FileHash .\SimJ-4.0.0-arm64.apk -Algorithm SHA256`，核对结果与上方数值是否一致。
+Windows 可在下载目录运行 `Get-FileHash .\SimJ-4.1.2-arm64.apk -Algorithm SHA256`，核对结果与上方数值是否一致。
 
 </details>
 
